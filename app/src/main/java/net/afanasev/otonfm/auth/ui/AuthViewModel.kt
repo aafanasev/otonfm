@@ -64,7 +64,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         } catch (e: Exception) {
-            Logger.logChatError("Check profile error: ${e.message}")
+            Logger.logChatError("check_profile", e)
             _authState.value = AuthState.NotAuthenticated
             pendingSignIn = false
         }
@@ -87,7 +87,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             Logger.onChatSignIn()
             val result = authRepository.signInWithGoogle(context)
             result.onFailure { e ->
-                Logger.logChatError("Sign-in failed: ${e.message}")
+                Logger.logChatError("sign_in", e)
                 _authState.value = AuthState.NotAuthenticated
                 pendingSignIn = false
                 Toast.makeText(context, R.string.chat_sign_in_error, Toast.LENGTH_SHORT).show()
@@ -112,7 +112,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 userRepository.createUser(uid, displayName, countryFlag)
                 observeUserProfile(uid)
             } catch (e: Exception) {
-                Logger.logChatError("Profile setup error: ${e.message}")
+                Logger.logChatError("create_profile", e)
             }
         }
     }
@@ -123,7 +123,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 userRepository.updateProfile(uid, displayName, countryFlag)
             } catch (e: Exception) {
-                Logger.logChatError("Profile update error: ${e.message}")
+                Logger.logChatError("update_profile", e)
             }
         }
     }

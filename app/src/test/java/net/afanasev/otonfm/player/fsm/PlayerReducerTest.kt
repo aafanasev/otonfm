@@ -123,6 +123,23 @@ class PlayerReducerTest {
         assertEquals(listOf(StopPlayback, TrackAnalytics(PlayButtonClick(Playback.Playing))), next.effects)
     }
 
+    @Test
+    fun `play button click reports one state value per playback state`() {
+        // Analytics history depends on these exact strings.
+        val expected = mapOf(
+            Playback.Idle to "Idle",
+            Playback.Connecting to "Connecting",
+            Playback.Playing to "Playing",
+            Playback.Buffering to "Buffering",
+            Playback.Reconnecting(1) to "Reconnecting",
+            Playback.Reconnecting(4) to "Reconnecting",
+            Playback.Error(ErrorReason.NETWORK) to "Error(reason=NETWORK)",
+        )
+        for ((playback, state) in expected) {
+            assertEquals(state, PlayButtonClick(playback).state)
+        }
+    }
+
     // --- Player changes ---------------------------------------------------------------------
 
     @Test

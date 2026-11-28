@@ -1,14 +1,11 @@
 package net.afanasev.otonfm.player.data
 
-import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
-import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -21,20 +18,17 @@ import org.junit.Test
 private const val STATION_ID = "sTest123"
 
 private class Reports {
-    val metadataErrors = mutableListOf<Pair<String, Throwable>>()
+    /** source to type */
+    val metadataErrors = mutableListOf<Pair<String, String>>()
     val artworkMismatches = mutableListOf<Int>()
-}
-
-private fun clientOf(engine: MockEngine): HttpClient = HttpClient(engine) {
-    install(ContentNegotiation) { json() }
 }
 
 private fun repositoryOf(engine: MockEngine, reports: Reports = Reports()) = MetadataRepository(
     stationId = STATION_ID,
     stationName = "Test FM",
-    onFetchError = { source, throwable -> reports.metadataErrors += source to throwable },
+    onFetchError = { source, type, _ -> reports.metadataErrors += source to type },
     onArtworkMismatch = { attempt, _, _ -> reports.artworkMismatches += attempt },
-    httpClient = clientOf(engine),
+    httpClient = metadataHttpClient(engine),
 )
 
 private fun jsonHeaders() = headersOf(HttpHeaders.ContentType, "application/json")
@@ -87,7 +81,30 @@ class MetadataRepositoryTest {
         val artwork = repository.fetchArtworkUri("Any Title")
 
         assertNull(artwork)
-        assertEquals(3, reports.metadataErrors.count { it.first == "status" })
+        assertEquals(List(3) { "status" to "http_500" }, reports.metadataErrors)
+    }
+
+    @Test
+    fun `fetch errors report a stable type`() = runTest {
+        val cases = mapOf<() -> Throwable, String>(
+            { java.net.UnknownHostException("public.radio.co") } to "network",
+            { java.net.SocketTimeoutException("read timed out") } to "timeout",
+            { IllegalStateException("boom") } to "unknown",
+        )
+        for ((error, type) in cases) {
+            val reports = Reports()
+            repositoryOf(MockEngine { throw error() }, reports).fetchNextTrack()
+            assertEquals(listOf("next_track" to type), reports.metadataErrors)
+        }
+    }
+
+    @Test
+    fun `unparseable response reports parse`() = runTest {
+        val engine = MockEngine { respond(content = "<html>", status = HttpStatusCode.OK, headers = jsonHeaders()) }
+        val reports = Reports()
+
+        assertNull(repositoryOf(engine, reports).fetchNextTrack())
+        assertEquals(listOf("next_track" to "parse"), reports.metadataErrors)
     }
 
     @Test
@@ -113,7 +130,7 @@ class MetadataRepositoryTest {
         val nextTrack = repository.fetchNextTrack()
 
         assertNull(nextTrack)
-        assertEquals(1, reports.metadataErrors.count { it.first == "next_track" })
+        assertEquals(listOf("next_track" to "http_500"), reports.metadataErrors)
     }
 
     @Test
@@ -130,7 +147,7 @@ class MetadataRepositoryTest {
         started.await()
         job.cancelAndJoin()
 
-        assertEquals(emptyList<Pair<String, Throwable>>(), reports.metadataErrors)
+        assertEquals(emptyList<Pair<String, String>>(), reports.metadataErrors)
         assertEquals(emptyList<Int>(), reports.artworkMismatches)
     }
 
@@ -148,6 +165,6 @@ class MetadataRepositoryTest {
         started.await()
         job.cancelAndJoin()
 
-        assertEquals(emptyList<Pair<String, Throwable>>(), reports.metadataErrors)
+        assertEquals(emptyList<Pair<String, String>>(), reports.metadataErrors)
     }
 }

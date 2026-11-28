@@ -60,7 +60,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 delay(10_000)
                 _canSend.value = true
             } catch (e: Exception) {
-                Logger.logChatError("Send message error: ${e.message}")
+                Logger.logChatError("send", e)
                 _inputText.value = text
                 _canSend.value = true
                 Toast.makeText(

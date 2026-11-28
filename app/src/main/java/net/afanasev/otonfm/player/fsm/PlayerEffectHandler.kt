@@ -97,7 +97,7 @@ internal class PlayerEffectHandler(
             }
 
             is PlayerEffect.TrackAnalytics -> when (val event = effect.event) {
-                is AnalyticsEvent.PlayButtonClick -> Logger.onPlayButtonClick(event.playback.toString())
+                is AnalyticsEvent.PlayButtonClick -> Logger.onPlayButtonClick(event.state)
                 is AnalyticsEvent.PlaybackError -> Logger.onPlaybackError(event.reason.name, event.cause)
             }
         }

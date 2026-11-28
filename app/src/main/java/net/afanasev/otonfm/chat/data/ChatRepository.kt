@@ -26,7 +26,7 @@ class ChatRepository {
             .limitToLast(MESSAGE_LIMIT)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    Logger.logChatError("Messages observe error: ${error.message}")
+                    Logger.logChatError("observe_messages", error)
                     trySend(emptyList())
                     return@addSnapshotListener
                 }
@@ -58,7 +58,7 @@ class ChatRepository {
             .limit(1)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    Logger.logChatError("Pinned message observe error: ${error.message}")
+                    Logger.logChatError("observe_pinned", error)
                     trySend(null)
                     return@addSnapshotListener
                 }

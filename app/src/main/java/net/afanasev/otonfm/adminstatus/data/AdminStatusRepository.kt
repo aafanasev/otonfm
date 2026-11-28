@@ -17,7 +17,7 @@ class AdminStatusRepository {
     fun observe(): Flow<AdminStatusModel?> = callbackFlow {
         val registration = docRef.addSnapshotListener { snapshot, error ->
             if (error != null) {
-                Logger.logAdminStatusError(error.message ?: "Unknown Firestore error")
+                Logger.logAdminStatusError(error)
                 trySend(null)
                 return@addSnapshotListener
             }

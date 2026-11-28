@@ -18,7 +18,7 @@ class UserRepository {
     fun observeUser(uid: String): Flow<UserModel?> = callbackFlow {
         val registration = collection.document(uid).addSnapshotListener { snapshot, error ->
             if (error != null) {
-                Logger.logChatError("User observe error: ${error.message}")
+                Logger.logChatError("observe_user", error)
                 trySend(null)
                 return@addSnapshotListener
             }

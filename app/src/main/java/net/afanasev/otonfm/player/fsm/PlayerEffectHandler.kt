@@ -1,5 +1,6 @@
 package net.afanasev.otonfm.player.fsm
 
+import android.os.SystemClock
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -28,6 +29,18 @@ internal class PlayerEffectHandler(
 
     /** The last player command sent before the service was up. A newer one replaces it. */
     private var pendingCommand: ((Player) -> Unit)? = null
+
+    private val listenSessions = ListenSessionTracker(
+        now = SystemClock::elapsedRealtime,
+        report = { session ->
+            Logger.onListenSession(
+                durationSec = session.durationMs / 1000,
+                startSource = session.startSourceValue,
+                endReason = session.endReasonValue,
+                endSource = session.endSourceValue,
+            )
+        },
+    )
 
     private var nextTrackJob: Job? = null
     private var artworkJob: Job? = null
@@ -97,8 +110,14 @@ internal class PlayerEffectHandler(
             }
 
             is PlayerEffect.TrackAnalytics -> when (val event = effect.event) {
-                is AnalyticsEvent.PlayButtonClick -> Logger.onPlayButtonClick(event.state)
+                is AnalyticsEvent.PlayButtonClick -> {
+                    Logger.onPlayButtonClick(event.state)
+                    listenSessions.onCommand(ControlSource.IN_APP)
+                }
                 is AnalyticsEvent.PlaybackError -> Logger.onPlaybackError(event.reason.name, event.cause)
+                is AnalyticsEvent.Command -> listenSessions.onCommand(event.source)
+                AnalyticsEvent.ListenStarted -> listenSessions.onStarted()
+                is AnalyticsEvent.ListenEnded -> listenSessions.onEnded(event.end)
             }
         }
     }

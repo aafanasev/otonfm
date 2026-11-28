@@ -65,6 +65,23 @@ object Logger {
     }
 
     /**
+     * One listening session, sent when it ends. Register `duration_sec` as a custom metric in
+     * GA4 to sum it.
+     *
+     * @param startSource in_app, android_auto, media_controls, other or unknown
+     * @param endReason stop, service_destroyed or error_<reason>
+     * @param endSource who stopped it, only for a stop: a start source, or system
+     */
+    fun onListenSession(durationSec: Long, startSource: String, endReason: String, endSource: String?) {
+        analytics.logEvent("listen_session", Bundle().apply {
+            putLong("duration_sec", durationSec)
+            putString("start_source", startSource)
+            putString("end_reason", endReason)
+            endSource?.let { putString("end_source", it) }
+        })
+    }
+
+    /**
      * @param source which request failed: status or next_track
      * @param type a stable failure category, such as timeout or http_503
      */

@@ -29,11 +29,19 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import net.afanasev.otonfm.BuildConfig
 import net.afanasev.otonfm.R
+import net.afanasev.otonfm.player.fsm.ControlSource
 import net.afanasev.otonfm.player.fsm.Playback
+import net.afanasev.otonfm.player.fsm.PlayerEvent
 import net.afanasev.otonfm.player.fsm.RadioPlayer
 
 private const val ROOT_ID = "root"
 private const val STATION_ID = "station"
+
+/**
+ * Controllers that are the system's own media controls: System UI (lock screen, quick settings
+ * player) and the Bluetooth stack (car stereos, headphones).
+ */
+private val SYSTEM_CONTROLLER_PACKAGES = setOf("com.android.systemui", "com.android.bluetooth")
 
 /**
  * The notification and Android Auto artwork while there's no artwork. Media3 loads artwork itself
@@ -72,6 +80,18 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private val libraryCallback = object : MediaLibrarySession.Callback {
+        /** Tells the state machine who is playing or stopping, for listening-session analytics. */
+        override fun onPlayerCommandRequest(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            playerCommand: Int,
+        ): Int {
+            if (playerCommand == Player.COMMAND_PLAY_PAUSE || playerCommand == Player.COMMAND_STOP) {
+                radioPlayer.send(PlayerEvent.ControllerCommand(controlSource(session, controller)))
+            }
+            return super.onPlayerCommandRequest(session, controller, playerCommand)
+        }
+
         override fun onGetLibraryRoot(
             session: MediaLibrarySession,
             browser: MediaSession.ControllerInfo,
@@ -175,6 +195,17 @@ class PlaybackService : MediaLibraryService() {
             .setSessionActivity(sessionActivity)
             .build()
     }
+
+    private fun controlSource(session: MediaSession, controller: MediaSession.ControllerInfo): ControlSource =
+        when {
+            session.isAutoCompanionController(controller) || session.isAutomotiveController(controller) ->
+                ControlSource.ANDROID_AUTO
+
+            session.isMediaNotificationController(controller) ||
+                controller.packageName in SYSTEM_CONTROLLER_PACKAGES -> ControlSource.MEDIA_CONTROLS
+
+            else -> ControlSource.OTHER
+        }
 
     /** Replacing the item only when the artwork differs also stops this from looping on itself. */
     private fun showArtwork(player: Player, artworkUri: String?) {

@@ -16,6 +16,12 @@ sealed interface PlayerEvent {
     /** The service and its player are gone, e.g. stopped after the app was swiped away. */
     data object ServiceDestroyed : PlayerEvent
 
+    /**
+     * A media controller asked the session to play or stop. Sent before the command runs, so it
+     * reaches the state machine before the player change it causes. Used only for analytics.
+     */
+    data class ControllerCommand(val source: ControlSource) : PlayerEvent
+
     // Player.Listener
     data class PlayerChanged(val snapshot: PlayerSnapshot) : PlayerEvent
     data class MetadataChanged(val metadata: TrackMetadata) : PlayerEvent
@@ -27,6 +33,21 @@ sealed interface PlayerEvent {
     data class ArtworkLoaded(val forTitle: String, val artworkUri: String?) : PlayerEvent
     data object ConnectTimedOut : PlayerEvent
     data class RetryDue(val attempt: Int) : PlayerEvent
+}
+
+/** Where a play or stop command came from. */
+enum class ControlSource {
+    /** The app's own play button. */
+    IN_APP,
+
+    /** Android Auto on a car's screen, or Android Automotive. */
+    ANDROID_AUTO,
+
+    /** The media notification, lock screen and system media controls, and Bluetooth. */
+    MEDIA_CONTROLS,
+
+    /** Any other controller, such as an assistant or a watch. */
+    OTHER,
 }
 
 /**

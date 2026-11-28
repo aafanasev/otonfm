@@ -1,0 +1,12 @@
+{
+  "name": "chat-platform-stats",
+  "private": true,
+  "type": "module",
+  "description": "Counts OTON FM chat messages per platform from each author's sign-in provider.",
+  "scripts": {
+    "start": "node count-messages.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

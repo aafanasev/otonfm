@@ -53,10 +53,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         if (!_canSend.value) return
         _inputText.value = ""
         _canSend.value = false
-        Logger.onChatMessageSend()
         viewModelScope.launch {
             try {
                 chatRepository.sendMessage(text, uid, user)
+                Logger.onChatMessageSend()
                 delay(10_000)
                 _canSend.value = true
             } catch (e: Exception) {

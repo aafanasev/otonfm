@@ -44,15 +44,19 @@ class MetadataRepository(
     private val statusUrl = "https://public.radio.co/stations/$stationId/status?v="
     private val nextTrackUrl = "https://public.radio.co/stations/$stationId/next?v="
 
-    /** Returns the artwork for [expectedTitle], or null if unavailable or mismatched. */
+    /**
+     * Returns the artwork for [expectedTitle], or null if unavailable or mismatched. A failed
+     * fetch is reported only as a fetch error, not also as a mismatch.
+     */
     suspend fun fetchArtworkUri(expectedTitle: String): String? {
         repeat(RETRY_MAX_COUNT) { attemptIdx ->
-            loadStatus()?.let {
-                if (it.currentTrack.title == expectedTitle) {
-                    return it.currentTrack.artworkUri
+            val status = loadStatus()
+            if (status != null) {
+                if (status.currentTrack.title == expectedTitle) {
+                    return status.currentTrack.artworkUri
                 }
+                onArtworkMismatch(attemptIdx + 1, RETRY_MAX_COUNT, RETRY_DELAY_MS)
             }
-            onArtworkMismatch(attemptIdx + 1, RETRY_MAX_COUNT, RETRY_DELAY_MS)
             delay(RETRY_DELAY_MS)
         }
 

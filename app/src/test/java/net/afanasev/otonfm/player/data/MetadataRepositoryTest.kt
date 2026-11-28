@@ -82,6 +82,7 @@ class MetadataRepositoryTest {
 
         assertNull(artwork)
         assertEquals(List(3) { "status" to "http_500" }, reports.metadataErrors)
+        assertEquals(emptyList<Int>(), reports.artworkMismatches)
     }
 
     @Test

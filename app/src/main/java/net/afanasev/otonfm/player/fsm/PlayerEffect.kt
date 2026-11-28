@@ -51,4 +51,23 @@ internal sealed interface AnalyticsEvent {
             }
     }
     data class PlaybackError(val reason: ErrorReason, val cause: Throwable?) : AnalyticsEvent
+
+    /** A controller asked to play or stop; attributes the next session start or end. */
+    data class Command(val source: ControlSource) : AnalyticsEvent
+
+    /**
+     * Audio started. Emitted on every entry into Playing, including after buffering or a
+     * reconnect; [ListenSessionTracker] starts a session only on the first.
+     */
+    data object ListenStarted : AnalyticsEvent
+
+    /** Playback is no longer wanted. Ends the session, if audio played since it was wanted. */
+    data class ListenEnded(val end: ListenEnd) : AnalyticsEvent
+}
+
+internal sealed interface ListenEnd {
+    /** Stopped by a command or by the system, e.g. audio focus taken or headphones unplugged. */
+    data object Stopped : ListenEnd
+    data class Failed(val reason: ErrorReason) : ListenEnd
+    data object ServiceDestroyed : ListenEnd
 }

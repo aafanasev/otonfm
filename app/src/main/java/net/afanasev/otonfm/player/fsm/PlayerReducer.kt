@@ -35,8 +35,34 @@ internal data class Next(
 
 /** Pure transition function: no I/O, no clocks, no Android calls. */
 internal fun reduce(state: PlayerState, event: PlayerEvent, policy: PlayerPolicy): Next =
+    withListenAnalytics(state.playback, event, transition(state, event, policy))
+
+/**
+ * Adds the listening-session effects: [AnalyticsEvent.ListenStarted] on entering Playing, and
+ * [AnalyticsEvent.ListenEnded] on leaving the active states. They follow from the change of
+ * state alone, so every transition gets them without each one having to remember.
+ */
+private fun withListenAnalytics(before: Playback, event: PlayerEvent, next: Next): Next {
+    val after = next.state.playback
+    val listen = when {
+        after == Playback.Playing && before != Playback.Playing -> AnalyticsEvent.ListenStarted
+        before.isActive && !after.isActive -> AnalyticsEvent.ListenEnded(
+            when {
+                event == PlayerEvent.ServiceDestroyed -> ListenEnd.ServiceDestroyed
+                after is Playback.Error -> ListenEnd.Failed(after.reason)
+                else -> ListenEnd.Stopped
+            }
+        )
+        else -> return next
+    }
+    return next.copy(effects = next.effects + TrackAnalytics(listen))
+}
+
+private fun transition(state: PlayerState, event: PlayerEvent, policy: PlayerPolicy): Next =
     when (event) {
         PlayerEvent.PlayPauseClicked -> onPlayPause(state, policy)
+
+        is PlayerEvent.ControllerCommand -> Next(state, listOf(TrackAnalytics(AnalyticsEvent.Command(event.source))))
 
         is PlayerEvent.ControllerFailed -> {
             val analytics = TrackAnalytics(PlaybackError(ErrorReason.CONTROLLER, event.cause))

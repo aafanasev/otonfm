@@ -1,34 +1,61 @@
 package net.afanasev.otonfm.chat.data
 
+import android.os.SystemClock
 import com.google.firebase.Firebase
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import java.util.concurrent.atomic.AtomicBoolean
 import net.afanasev.otonfm.auth.data.USERS_COLLECTION
 import net.afanasev.otonfm.auth.data.UserModel
 import net.afanasev.otonfm.common.log.Logger
 
 private const val COLLECTION = "messages"
 private const val MESSAGE_LIMIT = 50L
+private const val LOAD_TIMEOUT_MS = 15_000L
 
 class ChatRepository {
 
     private val collection = Firebase.firestore.collection(COLLECTION)
 
+    /**
+     * Also reports how long the messages take to arrive from the server (`chat_load`). Offline,
+     * Firestore serves its cache or waits without an error, so a load that takes longer than
+     * [LOAD_TIMEOUT_MS] is reported as a `load_timeout` chat error.
+     */
     fun observeMessages(): Flow<List<MessageModel>> = callbackFlow {
+        val startedAt = SystemClock.elapsedRealtime()
+        val loaded = AtomicBoolean(false)
+        val loadTimeout = launch {
+            delay(LOAD_TIMEOUT_MS)
+            if (!loaded.get()) Logger.logChatError("load_timeout", null)
+        }
+
         val registration = collection
             .orderBy("createdAt", Query.Direction.ASCENDING)
             .limitToLast(MESSAGE_LIMIT)
-            .addSnapshotListener { snapshot, error ->
+            // Includes metadata-only changes, so the server's copy arrives even when it matches
+            // the cache, and the load can be timed.
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
                 if (error != null) {
+                    loaded.set(true) // reported as an error, not also as a timeout
+                    loadTimeout.cancel()
                     Logger.logChatError("observe_messages", error)
                     trySend(emptyList())
                     return@addSnapshotListener
+                }
+
+                if (snapshot?.metadata?.isFromCache == false && loaded.compareAndSet(false, true)) {
+                    loadTimeout.cancel()
+                    Logger.onChatLoad(SystemClock.elapsedRealtime() - startedAt)
                 }
 
                 val messages = snapshot?.documents?.mapNotNull { doc ->

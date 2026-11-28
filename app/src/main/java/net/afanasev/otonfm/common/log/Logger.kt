@@ -20,6 +20,18 @@ object Logger {
     private const val TAG = "Logger"
     private val analytics = Firebase.analytics
 
+    //region User properties
+
+    /**
+     * The theme in use, including the default. Register `theme` as a user-scoped custom
+     * dimension in GA4 to report on it.
+     */
+    fun setThemeProperty(theme: String) {
+        analytics.setUserProperty("theme", theme)
+    }
+
+    //endregion
+
     //region UI events
 
     fun onThemeSelect(theme: String) {
@@ -61,6 +73,23 @@ object Logger {
     fun onPlayButtonClick(state: String) {
         analytics.logEvent("play_btn_click", Bundle().apply {
             putString("state", state)
+        })
+    }
+
+    /**
+     * One listening session, sent when it ends. Register `duration_sec` as a custom metric in
+     * GA4 to sum it.
+     *
+     * @param startSource in_app, android_auto, media_controls, other or unknown
+     * @param endReason stop, service_destroyed or error_<reason>
+     * @param endSource who stopped it, only for a stop: a start source, or system
+     */
+    fun onListenSession(durationSec: Long, startSource: String, endReason: String, endSource: String?) {
+        analytics.logEvent("listen_session", Bundle().apply {
+            putLong("duration_sec", durationSec)
+            putString("start_source", startSource)
+            putString("end_reason", endReason)
+            endSource?.let { putString("end_source", it) }
         })
     }
 
@@ -112,16 +141,29 @@ object Logger {
         analytics.logEvent("chat_sign_in", null)
     }
 
-    fun onChatMessageSend() {
-        analytics.logEvent("chat_message_send", null)
+    /** @param durationMs from tapping send until the server stored the message */
+    fun onChatMessageSend(durationMs: Long) {
+        analytics.logEvent("chat_message_send", Bundle().apply {
+            putLong("duration_ms", durationMs)
+        })
     }
 
-    /** @param kind which step failed, such as send or sign_in */
-    fun logChatError(kind: String, error: Throwable) {
+    /** @param durationMs from starting to listen until the server's messages arrived */
+    fun onChatLoad(durationMs: Long) {
+        analytics.logEvent("chat_load", Bundle().apply {
+            putLong("duration_ms", durationMs)
+        })
+    }
+
+    /**
+     * @param kind which step failed, such as send or sign_in
+     * @param error null for a timeout, which has no exception
+     */
+    fun logChatError(kind: String, error: Throwable?) {
         Log.e(TAG, "Chat error: $kind", error)
         analytics.logEvent("chat_error", Bundle().apply {
             putString("kind", kind)
-            errorCode(error)?.let { putString("code", it) }
+            error?.let(::errorCode)?.let { putString("code", it) }
         })
     }
 

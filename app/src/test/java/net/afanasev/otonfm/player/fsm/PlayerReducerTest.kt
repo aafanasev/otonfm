@@ -3,6 +3,8 @@ package net.afanasev.otonfm.player.fsm
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import net.afanasev.otonfm.player.fsm.AnalyticsEvent.PlayButtonClick
+import net.afanasev.otonfm.player.fsm.AnalyticsEvent.ListenEnded
+import net.afanasev.otonfm.player.fsm.AnalyticsEvent.ListenStarted
 import net.afanasev.otonfm.player.fsm.AnalyticsEvent.PlaybackError
 import net.afanasev.otonfm.player.fsm.PlayerEffect.CancelConnectTimeout
 import net.afanasev.otonfm.player.fsm.PlayerEffect.CancelRetry
@@ -68,6 +70,10 @@ class PlayerReducerTest {
     private val networkError = error(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED)
     private val sourceError = error(PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED)
 
+    private val listenStarted = TrackAnalytics(ListenStarted)
+    private val listenStopped = TrackAnalytics(ListenEnded(ListenEnd.Stopped))
+    private fun listenFailed(reason: ErrorReason) = TrackAnalytics(ListenEnded(ListenEnd.Failed(reason)))
+
     private fun assertUnchanged(from: PlayerState, event: PlayerEvent) {
         assertEquals(Next(from), reduce(from, event))
     }
@@ -110,7 +116,7 @@ class PlayerReducerTest {
             val next = reduce(state(from), PlayPauseClicked)
             assertEquals(state(Playback.Idle), next.state)
             assertEquals(
-                listOf(StopPlayback, CancelConnectTimeout, CancelRetry, TrackAnalytics(PlayButtonClick(from))),
+                listOf(StopPlayback, CancelConnectTimeout, CancelRetry, TrackAnalytics(PlayButtonClick(from)), listenStopped),
                 next.effects,
             )
         }
@@ -120,7 +126,7 @@ class PlayerReducerTest {
     fun `Playing + PlayPauseClicked goes to Idle and keeps now playing`() {
         val next = reduce(state(Playback.Playing), PlayPauseClicked)
         assertEquals(state(Playback.Idle), next.state)
-        assertEquals(listOf(StopPlayback, TrackAnalytics(PlayButtonClick(Playback.Playing))), next.effects)
+        assertEquals(listOf(StopPlayback, TrackAnalytics(PlayButtonClick(Playback.Playing)), listenStopped), next.effects)
     }
 
     @Test
@@ -147,7 +153,7 @@ class PlayerReducerTest {
         for (from in listOf(Playback.Connecting, Playback.Reconnecting(2))) {
             val next = reduce(state(from), PlayerChanged(playing))
             assertEquals(Playback.Playing, next.state.playback)
-            assertEquals(listOf(CancelConnectTimeout, CancelRetry), next.effects)
+            assertEquals(listOf(CancelConnectTimeout, CancelRetry, listenStarted), next.effects)
         }
     }
 
@@ -163,14 +169,14 @@ class PlayerReducerTest {
     fun `Connecting paused from outside goes to Idle and cancels the timeout`() {
         for (s in listOf(snapshot(false, Player.STATE_BUFFERING), paused)) {
             val next = reduce(state(Playback.Connecting), PlayerChanged(s))
-            assertEquals(Next(state(Playback.Idle), listOf(CancelConnectTimeout, CancelRetry)), next)
+            assertEquals(Next(state(Playback.Idle), listOf(CancelConnectTimeout, CancelRetry, listenStopped)), next)
         }
     }
 
     @Test
     fun `Reconnecting paused from outside goes to Idle and cancels the retry`() {
         val next = reduce(state(Playback.Reconnecting(2)), PlayerChanged(snapshot(false, Player.STATE_IDLE)))
-        assertEquals(Next(state(Playback.Idle), listOf(CancelConnectTimeout, CancelRetry)), next)
+        assertEquals(Next(state(Playback.Idle), listOf(CancelConnectTimeout, CancelRetry, listenStopped)), next)
     }
 
     @Test
@@ -182,7 +188,8 @@ class PlayerReducerTest {
     fun `Playing + stalled goes to Buffering, and back to Playing`() {
         val buffering = reduce(state(Playback.Playing), PlayerChanged(stalled))
         assertEquals(Next(state(Playback.Buffering)), buffering)
-        assertEquals(Next(state(Playback.Playing)), reduce(buffering.state, PlayerChanged(playing)))
+        // The session tracker ignores this repeated start.
+        assertEquals(Next(state(Playback.Playing), listOf(listenStarted)), reduce(buffering.state, PlayerChanged(playing)))
     }
 
     @Test
@@ -204,7 +211,12 @@ class PlayerReducerTest {
         val next = reduce(state(Playback.Reconnecting(3)), PlayerChanged(snapshot(error = networkError)))
         assertEquals(state(Playback.Error(ErrorReason.NETWORK)), next.state)
         assertEquals(
-            listOf(CancelConnectTimeout, CancelRetry, TrackAnalytics(PlaybackError(ErrorReason.NETWORK, networkError))),
+            listOf(
+                CancelConnectTimeout,
+                CancelRetry,
+                TrackAnalytics(PlaybackError(ErrorReason.NETWORK, networkError)),
+                listenFailed(ErrorReason.NETWORK),
+            ),
             next.effects,
         )
     }
@@ -215,7 +227,12 @@ class PlayerReducerTest {
             val next = reduce(state(from), PlayerChanged(snapshot(error = sourceError)))
             assertEquals(state(Playback.Error(ErrorReason.SOURCE)), next.state)
             assertEquals(
-                listOf(CancelConnectTimeout, CancelRetry, TrackAnalytics(PlaybackError(ErrorReason.SOURCE, sourceError))),
+                listOf(
+                    CancelConnectTimeout,
+                    CancelRetry,
+                    TrackAnalytics(PlaybackError(ErrorReason.SOURCE, sourceError)),
+                    listenFailed(ErrorReason.SOURCE),
+                ),
                 next.effects,
             )
         }
@@ -232,7 +249,7 @@ class PlayerReducerTest {
     fun `Playing or Buffering stopped from outside goes to Idle`() {
         for (from in listOf(Playback.Playing, Playback.Buffering)) {
             for (s in listOf(paused, stopped)) {
-                assertEquals(Next(state(Playback.Idle)), reduce(state(from), PlayerChanged(s)))
+                assertEquals(Next(state(Playback.Idle), listOf(listenStopped)), reduce(state(from), PlayerChanged(s)))
             }
         }
     }
@@ -247,7 +264,7 @@ class PlayerReducerTest {
     @Test
     fun `Idle or Error started from outside follows the player`() {
         for (from in listOf(Playback.Idle, Playback.Error(ErrorReason.NETWORK))) {
-            assertEquals(Next(state(Playback.Playing)), reduce(state(from), PlayerChanged(playing)))
+            assertEquals(Next(state(Playback.Playing), listOf(listenStarted)), reduce(state(from), PlayerChanged(playing)))
             assertEquals(Next(state(Playback.Buffering)), reduce(state(from), PlayerChanged(stalled)))
             assertUnchanged(state(from), PlayerChanged(stopped))
         }
@@ -357,7 +374,8 @@ class PlayerReducerTest {
         for (from in activeStates + Playback.Idle + Playback.Error(ErrorReason.SOURCE)) {
             val next = reduce(state(from), ServiceDestroyed)
             assertEquals(state(Playback.Idle), next.state)
-            assertEquals(listOf(CancelConnectTimeout, CancelRetry), next.effects)
+            val listenEnd = if (from.isActive) listOf(TrackAnalytics(ListenEnded(ListenEnd.ServiceDestroyed))) else emptyList()
+            assertEquals(listOf(CancelConnectTimeout, CancelRetry) + listenEnd, next.effects)
         }
     }
 
@@ -367,7 +385,13 @@ class PlayerReducerTest {
         val next = reduce(state(Playback.Connecting), ControllerFailed(cause))
         assertEquals(state(Playback.Error(ErrorReason.CONTROLLER)), next.state)
         assertEquals(
-            listOf(StopPlayback, CancelConnectTimeout, CancelRetry, TrackAnalytics(PlaybackError(ErrorReason.CONTROLLER, cause))),
+            listOf(
+                StopPlayback,
+                CancelConnectTimeout,
+                CancelRetry,
+                TrackAnalytics(PlaybackError(ErrorReason.CONTROLLER, cause)),
+                listenFailed(ErrorReason.CONTROLLER),
+            ),
             next.effects,
         )
     }
@@ -378,6 +402,14 @@ class PlayerReducerTest {
         val idle = reduce(state(Playback.Idle), ControllerFailed(cause))
         assertEquals(state(Playback.Idle), idle.state)
         assertEquals(listOf(TrackAnalytics(PlaybackError(ErrorReason.CONTROLLER, cause))), idle.effects)
+    }
+
+    @Test
+    fun `ControllerCommand only reports its source`() {
+        for (from in activeStates + Playback.Idle) {
+            val next = reduce(state(from), PlayerEvent.ControllerCommand(ControlSource.ANDROID_AUTO))
+            assertEquals(Next(state(from), listOf(TrackAnalytics(AnalyticsEvent.Command(ControlSource.ANDROID_AUTO)))), next)
+        }
     }
 
     // --- Error classification ---------------------------------------------------------------

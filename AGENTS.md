@@ -85,6 +85,7 @@ Event parameters must be stable codes:
 - Never log class names (`javaClass.simpleName`, `::class.simpleName`). Release builds obfuscate them.
 - Enum `name`s are fine, but renaming a constant changes the reported value. This applies to `ThemeMode` (`theme_select` and the `theme` user property) and `ErrorReason` (`playback_error`, `play_btn_click`).
 - `listen_session` is sent when listening ends, by `ListenSessionTracker`. The reducer marks entering Playing and leaving the active states; the tracker times the session and credits its start and stop to the controller that sent the command. `PlaybackService` reports controllers through `PlayerEvent.ControllerCommand`.
+- Chat reliability is read from `chat_message_send` and `chat_load` (both with `duration_ms`) against `chat_error`. Offline, Firestore waits instead of failing, so the send and the messages load each report a `*_timeout` chat error after 15 s. The messages listener includes metadata changes so the server's copy can be timed even when it matches the cache.
 - The `state` value of `play_btn_click` is spelled out in `AnalyticsEvent.PlayButtonClick.state`, matching earlier `toString()` values so reports stay continuous. Add a value there when adding a `Playback` state.
 
 ## UI

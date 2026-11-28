@@ -141,16 +141,29 @@ object Logger {
         analytics.logEvent("chat_sign_in", null)
     }
 
-    fun onChatMessageSend() {
-        analytics.logEvent("chat_message_send", null)
+    /** @param durationMs from tapping send until the server stored the message */
+    fun onChatMessageSend(durationMs: Long) {
+        analytics.logEvent("chat_message_send", Bundle().apply {
+            putLong("duration_ms", durationMs)
+        })
     }
 
-    /** @param kind which step failed, such as send or sign_in */
-    fun logChatError(kind: String, error: Throwable) {
+    /** @param durationMs from starting to listen until the server's messages arrived */
+    fun onChatLoad(durationMs: Long) {
+        analytics.logEvent("chat_load", Bundle().apply {
+            putLong("duration_ms", durationMs)
+        })
+    }
+
+    /**
+     * @param kind which step failed, such as send or sign_in
+     * @param error null for a timeout, which has no exception
+     */
+    fun logChatError(kind: String, error: Throwable?) {
         Log.e(TAG, "Chat error: $kind", error)
         analytics.logEvent("chat_error", Bundle().apply {
             putString("kind", kind)
-            errorCode(error)?.let { putString("code", it) }
+            error?.let(::errorCode)?.let { putString("code", it) }
         })
     }
 

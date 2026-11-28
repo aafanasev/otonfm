@@ -83,7 +83,7 @@ All analytics events go through `common/log/Logger`. Log events that lead to a f
 Event parameters must be stable codes:
 - Never log exception messages. They are free text, can contain ids such as a Firebase UID, and get cut at 100 characters. Log a category such as `MetadataRepository`'s `failureType` or a Firebase error code instead, and leave the full error to logcat.
 - Never log class names (`javaClass.simpleName`, `::class.simpleName`). Release builds obfuscate them.
-- Enum `name`s are fine, but renaming a constant changes the reported value. This applies to `ThemeMode` (`theme_select`) and `ErrorReason` (`playback_error`, `play_btn_click`).
+- Enum `name`s are fine, but renaming a constant changes the reported value. This applies to `ThemeMode` (`theme_select` and the `theme` user property) and `ErrorReason` (`playback_error`, `play_btn_click`).
 - `listen_session` is sent when listening ends, by `ListenSessionTracker`. The reducer marks entering Playing and leaving the active states; the tracker times the session and credits its start and stop to the controller that sent the command. `PlaybackService` reports controllers through `PlayerEvent.ControllerCommand`.
 - The `state` value of `play_btn_click` is spelled out in `AnalyticsEvent.PlayButtonClick.state`, matching earlier `toString()` values so reports stay continuous. Add a value there when adding a `Playback` state.
 

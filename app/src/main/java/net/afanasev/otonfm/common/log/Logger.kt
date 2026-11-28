@@ -20,6 +20,18 @@ object Logger {
     private const val TAG = "Logger"
     private val analytics = Firebase.analytics
 
+    //region User properties
+
+    /**
+     * The theme in use, including the default. Register `theme` as a user-scoped custom
+     * dimension in GA4 to report on it.
+     */
+    fun setThemeProperty(theme: String) {
+        analytics.setUserProperty("theme", theme)
+    }
+
+    //endregion
+
     //region UI events
 
     fun onThemeSelect(theme: String) {

@@ -78,7 +78,13 @@ PlayerViewModel, PlaybackService ──▶ RadioPlayer ──▶ reduce() ──
 
 ### Analytics
 
-All analytics events go through `common/log/Logger`. Release builds obfuscate class names, so never log `::class.simpleName`. The `state` value of `play_btn_click` is `Playback.toString()`, so renaming a `Playback` state or its fields changes reported analytics values.
+All analytics events go through `common/log/Logger`. Log events that lead to a fix or a product decision, not routine navigation or recovery.
+
+Event parameters must be stable codes:
+- Never log exception messages. They are free text, can contain ids such as a Firebase UID, and get cut at 100 characters. Log a category such as `MetadataRepository`'s `failureType` or a Firebase error code instead, and leave the full error to logcat.
+- Never log class names (`javaClass.simpleName`, `::class.simpleName`). Release builds obfuscate them.
+- Enum `name`s are fine, but renaming a constant changes the reported value. This applies to `ThemeMode` (`theme_select`) and `ErrorReason` (`playback_error`, `play_btn_click`).
+- The `state` value of `play_btn_click` is spelled out in `AnalyticsEvent.PlayButtonClick.state`, matching earlier `toString()` values so reports stay continuous. Add a value there when adding a `Playback` state.
 
 ## UI
 

@@ -3,6 +3,7 @@ package net.afanasev.otonfm.auth.ui
 import android.app.Application
 import android.content.Context
 import android.widget.Toast
+import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -64,7 +65,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         } catch (e: Exception) {
-            Logger.logChatError("Check profile error: ${e.message}")
+            Logger.logChatError("check_profile", e)
             _authState.value = AuthState.NotAuthenticated
             pendingSignIn = false
         }
@@ -84,10 +85,11 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             pendingSignIn = true
             _authState.value = AuthState.Loading
-            Logger.onChatSignIn()
             val result = authRepository.signInWithGoogle(context)
+            result.onSuccess { Logger.onChatSignIn() }
             result.onFailure { e ->
-                Logger.logChatError("Sign-in failed: ${e.message}")
+                // Closing the account picker is a choice, not an error.
+                if (e !is GetCredentialCancellationException) Logger.logChatError("sign_in", e)
                 _authState.value = AuthState.NotAuthenticated
                 pendingSignIn = false
                 Toast.makeText(context, R.string.chat_sign_in_error, Toast.LENGTH_SHORT).show()
@@ -112,7 +114,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 userRepository.createUser(uid, displayName, countryFlag)
                 observeUserProfile(uid)
             } catch (e: Exception) {
-                Logger.logChatError("Profile setup error: ${e.message}")
+                Logger.logChatError("create_profile", e)
             }
         }
     }
@@ -123,7 +125,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 userRepository.updateProfile(uid, displayName, countryFlag)
             } catch (e: Exception) {
-                Logger.logChatError("Profile update error: ${e.message}")
+                Logger.logChatError("update_profile", e)
             }
         }
     }

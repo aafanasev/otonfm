@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import net.afanasev.otonfm.R
-import net.afanasev.otonfm.common.log.Logger
 import net.afanasev.otonfm.common.ui.components.IconTextRowItem
 
 @Composable
@@ -26,18 +25,12 @@ fun MenuScreen(
         IconTextRowItem(
             icon = Icons.Outlined.Palette,
             stringResId = R.string.menu_theme,
-            onClick = {
-                Logger.onMenuThemeClick()
-                onThemeClick()
-            },
+            onClick = onThemeClick,
         )
         IconTextRowItem(
             icon = Icons.Outlined.AlternateEmail,
             stringResId = R.string.menu_contacts,
-            onClick = {
-                Logger.onMenuContactsClick()
-                onContactsClick()
-            },
+            onClick = onContactsClick,
         )
         if (isSignedIn) {
             IconTextRowItem(

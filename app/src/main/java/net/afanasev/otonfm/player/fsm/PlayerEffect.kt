@@ -34,7 +34,21 @@ internal sealed interface PlayerEffect {
 }
 
 internal sealed interface AnalyticsEvent {
-    data class PlayButtonClick(val playback: Playback) : AnalyticsEvent
+    data class PlayButtonClick(val playback: Playback) : AnalyticsEvent {
+        /**
+         * The reported `state`. Spelled out rather than taken from toString(), so renaming a field
+         * doesn't change it. Values match the old toString() ones, except that the reconnect
+         * attempt is left out to keep one value per state.
+         */
+        val state: String
+            get() = when (playback) {
+                Playback.Idle -> "Idle"
+                Playback.Connecting -> "Connecting"
+                Playback.Playing -> "Playing"
+                Playback.Buffering -> "Buffering"
+                is Playback.Reconnecting -> "Reconnecting"
+                is Playback.Error -> "Error(reason=${playback.reason.name})"
+            }
+    }
     data class PlaybackError(val reason: ErrorReason, val cause: Throwable?) : AnalyticsEvent
-    data class Reconnect(val attempt: Int, val delayMs: Long) : AnalyticsEvent
 }

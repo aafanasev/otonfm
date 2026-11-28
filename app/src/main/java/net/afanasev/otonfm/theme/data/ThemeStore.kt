@@ -22,8 +22,13 @@ class ThemeStore(private val context: Context) {
             ?: ThemeMode.ARTWORK
     }
 
+    /** Logs `theme_select` only when the theme changes, not when the current one is picked again. */
     suspend fun saveTheme(theme: ThemeMode) {
-        context.themeDataStore.edit { prefs -> prefs[KEY_THEME] = theme.name }
-        Logger.onThemeSelect(theme.name)
+        var changed = false
+        context.themeDataStore.edit { prefs ->
+            changed = (prefs[KEY_THEME] ?: ThemeMode.ARTWORK.name) != theme.name
+            prefs[KEY_THEME] = theme.name
+        }
+        if (changed) Logger.onThemeSelect(theme.name)
     }
 }

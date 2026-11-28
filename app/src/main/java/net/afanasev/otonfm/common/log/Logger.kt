@@ -2,28 +2,25 @@ package net.afanasev.otonfm.common.log
 
 import android.os.Bundle
 import android.util.Log
+import androidx.credentials.exceptions.GetCredentialException
 import androidx.media3.common.PlaybackException
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.analytics.analytics
+import com.google.firebase.auth.FirebaseAuthException
+import com.google.firebase.firestore.FirebaseFirestoreException
 
+/**
+ * All analytics events. Parameters hold stable codes only: never exception messages, which are
+ * free text and may contain ids, and never class names, which R8 obfuscates in release builds.
+ * The full error still goes to logcat.
+ */
 object Logger {
 
     private const val TAG = "Logger"
     private val analytics = Firebase.analytics
 
     //region UI events
-
-    fun onMenuClick() {
-        analytics.logEvent("menu_click", null)
-    }
-
-    fun onMenuThemeClick() {
-        analytics.logEvent("menu_theme_click", null)
-    }
-
-    fun onMenuContactsClick() {
-        analytics.logEvent("menu_contacts_click", null)
-    }
 
     fun onThemeSelect(theme: String) {
         analytics.logEvent("theme_select", Bundle().apply {
@@ -49,10 +46,10 @@ object Logger {
         analytics.logEvent("no_email_client", null)
     }
 
-    fun logAdminStatusError(message: String) {
-        Log.e(TAG, "Admin status error: $message")
+    fun logAdminStatusError(error: FirebaseFirestoreException) {
+        Log.e(TAG, "Admin status error", error)
         analytics.logEvent("admin_status_error", Bundle().apply {
-            putString("msg", message)
+            putString("code", error.code.name)
         })
     }
 
@@ -67,13 +64,16 @@ object Logger {
         })
     }
 
-    fun onMetadataFetchError(source: String, throwable: Throwable) {
+    /**
+     * @param source which request failed: status or next_track
+     * @param type a stable failure category, such as timeout or http_503
+     */
+    fun onMetadataFetchError(source: String, type: String, throwable: Throwable) {
         Log.e(TAG, "Cannot load $source", throwable)
 
         analytics.logEvent("metadata_fetch_error", Bundle().apply {
             putString("source", source)
-            putString("type", throwable.javaClass.simpleName)
-            putString("msg", throwable.message)
+            putString("type", type)
         })
     }
 
@@ -87,23 +87,16 @@ object Logger {
         })
     }
 
-    /** @param cause null when the stream timed out */
+    /**
+     * @param cause null when the stream timed out. Only a [PlaybackException] adds a `type`: other
+     * causes come from the media controller, which `reason` already says.
+     */
     fun onPlaybackError(reason: String, cause: Throwable?) {
         Log.e(TAG, "Playback error: $reason", cause)
 
         analytics.logEvent("playback_error", Bundle().apply {
             putString("reason", reason)
-            val type = (cause as? PlaybackException)?.errorCodeName ?: cause?.javaClass?.simpleName
-            type?.let { putString("type", it) }
-        })
-    }
-
-    fun onReconnect(attempt: Int, delayMs: Long) {
-        Log.w(TAG, "Stream failed, reconnect attempt $attempt in $delayMs ms.")
-
-        analytics.logEvent("playback_reconnect", Bundle().apply {
-            putInt("attempt", attempt)
-            putLong("delay", delayMs)
+            (cause as? PlaybackException)?.let { putString("type", it.errorCodeName) }
         })
     }
 
@@ -123,13 +116,24 @@ object Logger {
         analytics.logEvent("chat_message_send", null)
     }
 
-    fun logChatError(message: String) {
-        Log.e(TAG, "Chat error: $message")
+    /** @param kind which step failed, such as send or sign_in */
+    fun logChatError(kind: String, error: Throwable) {
+        Log.e(TAG, "Chat error: $kind", error)
         analytics.logEvent("chat_error", Bundle().apply {
-            putString("msg", message)
+            putString("kind", kind)
+            errorCode(error)?.let { putString("code", it) }
         })
     }
 
     //endregion
+
+    /** A stable code for Firebase and Credential Manager errors, or null for anything else. */
+    private fun errorCode(error: Throwable): String? = when (error) {
+        is FirebaseFirestoreException -> error.code.name
+        is FirebaseAuthException -> error.errorCode
+        is FirebaseNetworkException -> "NETWORK"
+        is GetCredentialException -> error.type
+        else -> null
+    }
 
 }

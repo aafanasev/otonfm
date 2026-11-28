@@ -53,14 +53,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         if (!_canSend.value) return
         _inputText.value = ""
         _canSend.value = false
-        Logger.onChatMessageSend()
         viewModelScope.launch {
             try {
                 chatRepository.sendMessage(text, uid, user)
+                Logger.onChatMessageSend()
                 delay(10_000)
                 _canSend.value = true
             } catch (e: Exception) {
-                Logger.logChatError("Send message error: ${e.message}")
+                Logger.logChatError("send", e)
                 _inputText.value = text
                 _canSend.value = true
                 Toast.makeText(

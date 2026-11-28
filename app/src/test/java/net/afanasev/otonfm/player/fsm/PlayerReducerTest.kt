@@ -4,7 +4,6 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import net.afanasev.otonfm.player.fsm.AnalyticsEvent.PlayButtonClick
 import net.afanasev.otonfm.player.fsm.AnalyticsEvent.PlaybackError
-import net.afanasev.otonfm.player.fsm.AnalyticsEvent.Reconnect
 import net.afanasev.otonfm.player.fsm.PlayerEffect.CancelConnectTimeout
 import net.afanasev.otonfm.player.fsm.PlayerEffect.CancelRetry
 import net.afanasev.otonfm.player.fsm.PlayerEffect.FetchArtwork
@@ -124,6 +123,23 @@ class PlayerReducerTest {
         assertEquals(listOf(StopPlayback, TrackAnalytics(PlayButtonClick(Playback.Playing))), next.effects)
     }
 
+    @Test
+    fun `play button click reports one state value per playback state`() {
+        // Analytics history depends on these exact strings.
+        val expected = mapOf(
+            Playback.Idle to "Idle",
+            Playback.Connecting to "Connecting",
+            Playback.Playing to "Playing",
+            Playback.Buffering to "Buffering",
+            Playback.Reconnecting(1) to "Reconnecting",
+            Playback.Reconnecting(4) to "Reconnecting",
+            Playback.Error(ErrorReason.NETWORK) to "Error(reason=NETWORK)",
+        )
+        for ((playback, state) in expected) {
+            assertEquals(state, PlayButtonClick(playback).state)
+        }
+    }
+
     // --- Player changes ---------------------------------------------------------------------
 
     @Test
@@ -177,7 +193,7 @@ class PlayerReducerTest {
             val delay = policy.retryDelayMs(n + 1)
             assertEquals(state(Playback.Reconnecting(n + 1)), next.state)
             assertEquals(
-                listOf(CancelConnectTimeout, ScheduleRetry(n + 1, delay), TrackAnalytics(Reconnect(n + 1, delay))),
+                listOf(CancelConnectTimeout, ScheduleRetry(n + 1, delay)),
                 next.effects,
             )
         }
@@ -244,7 +260,7 @@ class PlayerReducerTest {
         val next = reduce(state(Playback.Connecting), ConnectTimedOut)
         assertEquals(state(Playback.Reconnecting(1)), next.state)
         assertEquals(
-            listOf(StopForRetry, CancelConnectTimeout, ScheduleRetry(1, 1_000), TrackAnalytics(Reconnect(1, 1_000))),
+            listOf(StopForRetry, CancelConnectTimeout, ScheduleRetry(1, 1_000)),
             next.effects,
         )
     }

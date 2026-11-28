@@ -4,7 +4,6 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import net.afanasev.otonfm.player.fsm.AnalyticsEvent.PlayButtonClick
 import net.afanasev.otonfm.player.fsm.AnalyticsEvent.PlaybackError
-import net.afanasev.otonfm.player.fsm.AnalyticsEvent.Reconnect
 import net.afanasev.otonfm.player.fsm.PlayerEffect.CancelConnectTimeout
 import net.afanasev.otonfm.player.fsm.PlayerEffect.CancelRetry
 import net.afanasev.otonfm.player.fsm.PlayerEffect.FetchArtwork
@@ -205,7 +204,6 @@ private fun reconnectOrFail(
         (if (stop) listOf(StopForRetry) else emptyList()) + listOf(
             CancelConnectTimeout,
             ScheduleRetry(next, delayMs),
-            TrackAnalytics(Reconnect(next, delayMs)),
         ),
     )
 }

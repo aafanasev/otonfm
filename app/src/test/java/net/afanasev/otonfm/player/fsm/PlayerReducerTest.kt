@@ -4,7 +4,6 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import net.afanasev.otonfm.player.fsm.AnalyticsEvent.PlayButtonClick
 import net.afanasev.otonfm.player.fsm.AnalyticsEvent.PlaybackError
-import net.afanasev.otonfm.player.fsm.AnalyticsEvent.Reconnect
 import net.afanasev.otonfm.player.fsm.PlayerEffect.CancelConnectTimeout
 import net.afanasev.otonfm.player.fsm.PlayerEffect.CancelRetry
 import net.afanasev.otonfm.player.fsm.PlayerEffect.FetchArtwork
@@ -177,7 +176,7 @@ class PlayerReducerTest {
             val delay = policy.retryDelayMs(n + 1)
             assertEquals(state(Playback.Reconnecting(n + 1)), next.state)
             assertEquals(
-                listOf(CancelConnectTimeout, ScheduleRetry(n + 1, delay), TrackAnalytics(Reconnect(n + 1, delay))),
+                listOf(CancelConnectTimeout, ScheduleRetry(n + 1, delay)),
                 next.effects,
             )
         }
@@ -244,7 +243,7 @@ class PlayerReducerTest {
         val next = reduce(state(Playback.Connecting), ConnectTimedOut)
         assertEquals(state(Playback.Reconnecting(1)), next.state)
         assertEquals(
-            listOf(StopForRetry, CancelConnectTimeout, ScheduleRetry(1, 1_000), TrackAnalytics(Reconnect(1, 1_000))),
+            listOf(StopForRetry, CancelConnectTimeout, ScheduleRetry(1, 1_000)),
             next.effects,
         )
     }

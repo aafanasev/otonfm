@@ -7,7 +7,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import net.afanasev.otonfm.common.log.Logger
 
 @Composable
 fun MenuButton(
@@ -16,10 +15,7 @@ fun MenuButton(
     modifier: Modifier,
 ) {
     IconButton(
-        onClick = {
-            Logger.onMenuClick()
-            onNavigate()
-        },
+        onClick = onNavigate,
         modifier = modifier,
     ) {
         Icon(

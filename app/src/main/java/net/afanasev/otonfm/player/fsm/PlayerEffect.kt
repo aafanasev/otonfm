@@ -36,5 +36,4 @@ internal sealed interface PlayerEffect {
 internal sealed interface AnalyticsEvent {
     data class PlayButtonClick(val playback: Playback) : AnalyticsEvent
     data class PlaybackError(val reason: ErrorReason, val cause: Throwable?) : AnalyticsEvent
-    data class Reconnect(val attempt: Int, val delayMs: Long) : AnalyticsEvent
 }

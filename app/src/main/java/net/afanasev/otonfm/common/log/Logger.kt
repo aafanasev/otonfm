@@ -13,18 +13,6 @@ object Logger {
 
     //region UI events
 
-    fun onMenuClick() {
-        analytics.logEvent("menu_click", null)
-    }
-
-    fun onMenuThemeClick() {
-        analytics.logEvent("menu_theme_click", null)
-    }
-
-    fun onMenuContactsClick() {
-        analytics.logEvent("menu_contacts_click", null)
-    }
-
     fun onThemeSelect(theme: String) {
         analytics.logEvent("theme_select", Bundle().apply {
             putString("theme", theme)
@@ -95,15 +83,6 @@ object Logger {
             putString("reason", reason)
             val type = (cause as? PlaybackException)?.errorCodeName ?: cause?.javaClass?.simpleName
             type?.let { putString("type", it) }
-        })
-    }
-
-    fun onReconnect(attempt: Int, delayMs: Long) {
-        Log.w(TAG, "Stream failed, reconnect attempt $attempt in $delayMs ms.")
-
-        analytics.logEvent("playback_reconnect", Bundle().apply {
-            putInt("attempt", attempt)
-            putLong("delay", delayMs)
         })
     }
 

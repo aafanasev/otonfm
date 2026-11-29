@@ -58,6 +58,10 @@ class ChatRepository {
                 if (snapshot?.metadata?.isFromCache == false && loaded.compareAndSet(false, true)) {
                     loadTimeout.cancel()
                     Logger.onChatLoad(SystemClock.elapsedRealtime() - startedAt)
+                } else if (loaded.get() && snapshot?.documentChanges?.isEmpty() == true) {
+                    // Metadata only, e.g. a pending write confirmed: the messages are unchanged,
+                    // so skip mapping them all again. Metadata is included only to time the load.
+                    return@addSnapshotListener
                 }
 
                 val messages = snapshot?.documents?.mapNotNull { doc ->

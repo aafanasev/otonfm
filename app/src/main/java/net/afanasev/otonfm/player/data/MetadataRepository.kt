@@ -49,15 +49,16 @@ class MetadataRepository(
      * fetch is reported only as a fetch error, not also as a mismatch.
      */
     suspend fun fetchArtworkUri(expectedTitle: String): String? {
-        repeat(RETRY_MAX_COUNT) { attemptIdx ->
+        for (attempt in 1..RETRY_MAX_COUNT) {
             val status = loadStatus()
             if (status != null) {
                 if (status.currentTrack.title == expectedTitle) {
                     return status.currentTrack.artworkUri
                 }
-                onArtworkMismatch(attemptIdx + 1, RETRY_MAX_COUNT, RETRY_DELAY_MS)
+                onArtworkMismatch(attempt, RETRY_MAX_COUNT, RETRY_DELAY_MS)
             }
-            delay(RETRY_DELAY_MS)
+            // No wait after the last attempt: the default artwork can show at once.
+            if (attempt < RETRY_MAX_COUNT) delay(RETRY_DELAY_MS)
         }
 
         return null

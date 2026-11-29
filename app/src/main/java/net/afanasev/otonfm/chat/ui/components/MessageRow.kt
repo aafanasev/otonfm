@@ -41,12 +41,11 @@ import net.afanasev.otonfm.chat.data.MessageModel
 import net.afanasev.otonfm.chat.data.MessageType
 import net.afanasev.otonfm.common.ui.style.OtonFmTheme
 import net.afanasev.otonfm.common.ui.style.UserNameColors
-import kotlin.math.abs
 
 private val AdminNameColor = Color(0xFFCD0200)
 
 private fun colorForName(name: String): Color =
-    UserNameColors[abs(name.hashCode()) % UserNameColors.size]
+    UserNameColors[name.hashCode().mod(UserNameColors.size)]
 
 @Composable
 private fun AuthorHeader(

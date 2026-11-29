@@ -172,6 +172,9 @@ class PlaybackService : MediaLibraryService() {
                     .build(),
                 true, /* handleAudioFocus */
             )
+            // Holds a wake lock and a Wi-Fi lock while playing. Without them Android lets Wi-Fi drop
+            // into power saving, and the live stream, which arrives only as fast as it plays, stalls.
+            .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
 
         // The state machine decides the artwork; this puts it on the session's media item for the

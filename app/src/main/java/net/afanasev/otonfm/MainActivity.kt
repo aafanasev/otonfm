@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val scope = rememberCoroutineScope()
-            val theme by themeStore.theme.collectAsStateWithLifecycle(ThemeMode.SYSTEM)
+            val theme by themeStore.theme.collectAsStateWithLifecycle(ThemeMode.DEFAULT)
             val isDarkMode = when (theme) {
                 ThemeMode.ARTWORK -> true
                 ThemeMode.DARK -> true

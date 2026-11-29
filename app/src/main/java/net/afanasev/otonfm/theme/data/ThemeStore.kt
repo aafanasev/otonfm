@@ -26,7 +26,7 @@ class ThemeStore(private val context: Context) {
     val theme: Flow<ThemeMode> = context.themeDataStore.data
         .map { prefs ->
             prefs[KEY_THEME]?.let { name -> runCatching { ThemeMode.valueOf(name) }.getOrNull() }
-                ?: ThemeMode.ARTWORK
+                ?: ThemeMode.DEFAULT
         }
         .distinctUntilChanged()
         .onEach { Logger.setThemeProperty(it.name) }
@@ -35,7 +35,7 @@ class ThemeStore(private val context: Context) {
     suspend fun saveTheme(theme: ThemeMode) {
         var changed = false
         context.themeDataStore.edit { prefs ->
-            changed = (prefs[KEY_THEME] ?: ThemeMode.ARTWORK.name) != theme.name
+            changed = (prefs[KEY_THEME] ?: ThemeMode.DEFAULT.name) != theme.name
             prefs[KEY_THEME] = theme.name
         }
         if (changed) Logger.onThemeSelect(theme.name)

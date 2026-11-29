@@ -7,13 +7,11 @@ import androidx.compose.ui.graphics.Color
 /** The red of the logo's dot and the play button. */
 val BrandRed = Color(0xFFCD0200)
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
-
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+/**
+ * [BrandRed] made lighter for the dark theme's `primary`. On near-black, [BrandRed] is too dark
+ * for text and thin lines (about 3:1); this tone gives about 5:1 and still carries white icons.
+ */
+val BrandRedBright = Color(0xFFFF4033)
 
 @Immutable
 data class CustomColorsPalette(

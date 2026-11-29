@@ -22,7 +22,7 @@ class OtonFmMessagingService : FirebaseMessagingService() {
 
         val channel = NotificationChannel(
             channelId,
-            "General",
+            getString(R.string.notification_channel_general),
             NotificationManager.IMPORTANCE_DEFAULT,
         )
         notificationManager.createNotificationChannel(channel)
@@ -38,7 +38,7 @@ class OtonFmMessagingService : FirebaseMessagingService() {
         )
 
         val notificationBuilder = NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(notification.title)
             .setContentText(notification.body)
             .setAutoCancel(true)

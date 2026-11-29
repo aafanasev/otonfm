@@ -6,21 +6,28 @@ import android.widget.Toast
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import net.afanasev.otonfm.R
 import net.afanasev.otonfm.auth.data.AuthRepository
+import net.afanasev.otonfm.auth.data.UserDocument
 import net.afanasev.otonfm.auth.data.UserModel
 import net.afanasev.otonfm.auth.data.UserRepository
 import net.afanasev.otonfm.common.log.Logger
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     sealed interface AuthState {
@@ -39,46 +46,36 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     private val _navigateToProfileSetup = MutableSharedFlow<Unit>()
     val navigateToProfileSetup: SharedFlow<Unit> = _navigateToProfileSetup.asSharedFlow()
 
+    /** Set while signing in, so a new user is taken to the profile setup once it's known. */
     @Volatile private var pendingSignIn = false
 
     init {
+        // flatMapLatest drops the previous user's document listener on every sign-in, sign-out
+        // or account switch, so a stale listener can't bring back a signed-out user.
         authRepository.observeAuthState()
-            .onEach { firebaseUser ->
+            .flatMapLatest { firebaseUser ->
                 if (firebaseUser == null) {
-                    _authState.value = AuthState.NotAuthenticated
+                    flowOf(AuthState.NotAuthenticated)
                 } else {
-                    checkUserProfile(firebaseUser.uid)
+                    userRepository.observeUser(firebaseUser.uid)
+                        .map { it.toAuthState(firebaseUser.uid) }
+                        .onStart { emit(AuthState.Loading) }
                 }
             }
-            .launchIn(viewModelScope)
-    }
-
-    private suspend fun checkUserProfile(uid: String) {
-        try {
-            if (userRepository.userExists(uid)) {
-                observeUserProfile(uid)
-            } else {
-                _authState.value = AuthState.NeedsProfileSetup
-                if (pendingSignIn) {
+            .onEach { state ->
+                _authState.value = state
+                if (state != AuthState.Loading && pendingSignIn) {
                     pendingSignIn = false
-                    _navigateToProfileSetup.emit(Unit)
-                }
-            }
-        } catch (e: Exception) {
-            Logger.logChatError("check_profile", e)
-            _authState.value = AuthState.NotAuthenticated
-            pendingSignIn = false
-        }
-    }
-
-    private fun observeUserProfile(uid: String) {
-        userRepository.observeUser(uid)
-            .onEach { user ->
-                if (user != null) {
-                    _authState.value = AuthState.Authenticated(uid, user)
+                    if (state == AuthState.NeedsProfileSetup) _navigateToProfileSetup.emit(Unit)
                 }
             }
             .launchIn(viewModelScope)
+    }
+
+    private fun UserDocument.toAuthState(uid: String): AuthState = when (this) {
+        is UserDocument.Found -> AuthState.Authenticated(uid, user)
+        UserDocument.Missing -> AuthState.NeedsProfileSetup
+        UserDocument.Failed -> AuthState.NotAuthenticated
     }
 
     fun signIn(context: Context) {
@@ -111,8 +108,8 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         val uid = authRepository.currentUser?.uid ?: return
         viewModelScope.launch {
             try {
+                // The user's document listener picks up the new profile.
                 userRepository.createUser(uid, displayName, countryFlag)
-                observeUserProfile(uid)
             } catch (e: Exception) {
                 Logger.logChatError("create_profile", e)
             }

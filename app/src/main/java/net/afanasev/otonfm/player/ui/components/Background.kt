@@ -26,7 +26,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import kotlinx.coroutines.delay
 import net.afanasev.otonfm.common.ui.style.BACKGROUND_GRADIENTS
-import net.afanasev.otonfm.player.ui.components.winter.WinterPlaceholder
+import net.afanasev.otonfm.player.ui.components.background.winter.WinterPlaceholder
 import kotlin.random.Random
 
 /**

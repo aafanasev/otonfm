@@ -95,7 +95,7 @@ val BACKGROUND_GRADIENTS: List<List<Color>> = listOf(
     // Праздник Ысыах в разгар лета
     listOf(Color(0xFFB3F28C), Color(0xFF26994D))
 )
-// Winter background scenes (player/ui/components/winter). Sky lists go from top to bottom.
+// Winter background scenes (player/ui/components/background/winter). Sky lists go from top to bottom.
 
 // Снегопад в тайге
 val SnowfallSky = listOf(Color(0xFF1B2A3A), Color(0xFF3F5A68))

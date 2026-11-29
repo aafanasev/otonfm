@@ -1,4 +1,4 @@
-package net.afanasev.otonfm.player.ui.components.winter
+package net.afanasev.otonfm.player.ui.components.background.winter
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.FloatState

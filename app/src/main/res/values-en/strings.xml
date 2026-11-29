@@ -31,5 +31,6 @@
     <string name="profile_setup_name_hint">Your name</string>
     <string name="profile_setup_pick_flag">Pick a flag</string>
     <string name="profile_setup_submit">Done</string>
+    <string name="profile_setup_save_error">Couldn\'t save your profile. Please try again.</string>
 
 </resources>

@@ -33,5 +33,6 @@
     <string name="profile_setup_name_hint">Ваше имя</string>
     <string name="profile_setup_pick_flag">Выберите флаг</string>
     <string name="profile_setup_submit">Готово</string>
+    <string name="profile_setup_save_error">Не удалось сохранить профиль. Попробуйте ещё раз.</string>
 
 </resources>

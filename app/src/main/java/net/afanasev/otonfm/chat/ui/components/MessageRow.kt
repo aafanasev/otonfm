@@ -2,11 +2,15 @@ package net.afanasev.otonfm.chat.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,10 +46,12 @@ import net.afanasev.otonfm.chat.data.MessageType
 import net.afanasev.otonfm.common.ui.style.OtonFmTheme
 import net.afanasev.otonfm.common.ui.style.UserNameColors
 
-private val AdminNameColor = Color(0xFFCD0200)
-
 private fun colorForName(name: String): Color =
     UserNameColors[name.hashCode().mod(UserNameColors.size)]
+
+@Composable
+private fun nameColor(name: String, isAdmin: Boolean): Color =
+    if (isAdmin) MaterialTheme.colorScheme.primary else colorForName(name)
 
 @Composable
 private fun AuthorHeader(
@@ -59,7 +65,7 @@ private fun AuthorHeader(
     Text(
         text = "$authorName:",
         fontWeight = FontWeight.Bold,
-        color = if (authorIsAdmin) AdminNameColor else colorForName(authorName),
+        color = nameColor(authorName, authorIsAdmin),
         style = MaterialTheme.typography.bodyMedium,
     )
 }
@@ -79,7 +85,7 @@ fun MessageRow(
 
 @Composable
 private fun UserMessageRow(message: MessageModel, modifier: Modifier = Modifier) {
-    val nameColor = if (message.authorIsAdmin) AdminNameColor else colorForName(message.authorName)
+    val nameColor = nameColor(message.authorName, message.authorIsAdmin)
     val isYakutia = message.authorFlag == "yakutia"
     val flagKey = "flag"
 
@@ -161,17 +167,21 @@ private fun SongRequestRow(message: MessageModel, modifier: Modifier = Modifier)
 
 @Composable
 private fun AdminAnnouncementRow(message: MessageModel, modifier: Modifier = Modifier) {
+    // A red bar at the start rather than a filled box, so it doesn't look like the pinned banner.
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 3.dp)
-            .background(
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
-                RoundedCornerShape(8.dp),
-            )
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Box(
+            modifier = Modifier
+                .width(3.dp)
+                .fillMaxHeight()
+                .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp)),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
         if (message.isPinned) {
             Icon(
                 imageVector = Icons.Filled.PushPin,

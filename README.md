@@ -7,8 +7,15 @@ Android app for [OTON.FM](https://oton.fm/), a live internet radio station playi
 - [App Store](https://apps.apple.com/us/app/oton-fm/id6745034507)
 
 <p>
-  <img src="media/AppMockUp%20Screenshots/Samsung%20Galaxy%20S21%20Ultra%20(1620x2880)/Samsung%20Galaxy%20S21%20Ultra%20Screenshot%201.png" alt="OTON.FM player in dark theme" width="280">
-  <img src="media/AppMockUp%20Screenshots/Samsung%20Galaxy%20S21%20Ultra%20(1620x2880)/Samsung%20Galaxy%20S21%20Ultra%20Screenshot%202.png" alt="OTON.FM player in light theme" width="280">
+  <img src="media/play-store-v2/ru/01-feature-graphic.png" alt="OTON.FM feature graphic" width="820">
+</p>
+
+<p>
+  <img src="media/play-store-v2/ru/01-hero.png" alt="Player before playback starts" width="160">
+  <img src="media/play-store-v2/ru/02-device-bottom.png" alt="Player showing the current and next track" width="160">
+  <img src="media/play-store-v2/ru/03-device-top.png" alt="Player with a Sakha song's artwork" width="160">
+  <img src="media/play-store-v2/ru/04-device-bottom.png" alt="Player with the track's cover art" width="160">
+  <img src="media/play-store-v2/ru/05-hero.png" alt="Listener chat" width="160">
 </p>
 
 ## Features

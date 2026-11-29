@@ -7,9 +7,11 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -33,6 +35,7 @@ private fun repositoryOf(engine: MockEngine, reports: Reports = Reports()) = Met
 
 private fun jsonHeaders() = headersOf(HttpHeaders.ContentType, "application/json")
 
+@OptIn(ExperimentalCoroutinesApi::class) // currentTime
 class MetadataRepositoryTest {
 
     @Test
@@ -70,6 +73,8 @@ class MetadataRepositoryTest {
 
         assertNull(artwork)
         assertEquals(listOf(1, 2, 3), reports.artworkMismatches)
+        // Waits between the three attempts, not after the last one.
+        assertEquals(4_000L, currentTime)
     }
 
     @Test

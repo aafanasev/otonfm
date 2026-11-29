@@ -135,18 +135,32 @@ internal fun Aurora(
     time: () -> Float,
     modifier: Modifier = Modifier,
 ) {
-    val path = remember { Path() }
     Spacer(
         modifier = modifier
             .fillMaxSize()
-            .drawBehind {
-                val t = time()
-                for (ribbon in ribbons) drawRibbon(ribbon, path, t)
+            .drawWithCache {
+                // The gradients depend only on the ribbons and the height, so they're built once
+                // per size; only the clock is read on every frame.
+                val brushes = ribbons.map { ribbonBrush(it, size.height) }
+                val path = Path()
+                onDrawBehind {
+                    val t = time()
+                    ribbons.forEachIndexed { i, ribbon -> drawRibbon(ribbon, brushes[i], path, t) }
+                }
             },
     )
 }
 
-private fun DrawScope.drawRibbon(ribbon: AuroraRibbon, path: Path, t: Float) {
+/** Transparent at the top of the curtain's reach, brightest at its lowest point. */
+private fun ribbonBrush(ribbon: AuroraRibbon, height: Float): Brush = Brush.verticalGradient(
+    0f to Color.Transparent,
+    0.7f to ribbon.color.copy(alpha = ribbon.alpha * 0.45f),
+    1f to ribbon.color.copy(alpha = ribbon.alpha),
+    startY = (ribbon.baseY - ribbon.amplitude - ribbon.height) * height,
+    endY = (ribbon.baseY + ribbon.amplitude) * height,
+)
+
+private fun DrawScope.drawRibbon(ribbon: AuroraRibbon, brush: Brush, path: Path, t: Float) {
     val width = size.width
     val height = size.height
     val pulse = 0.7f + 0.3f * sin(t * 0.5f + ribbon.phase)
@@ -163,13 +177,6 @@ private fun DrawScope.drawRibbon(ribbon: AuroraRibbon, path: Path, t: Float) {
     }
     path.close()
 
-    val brush = Brush.verticalGradient(
-        0f to Color.Transparent,
-        0.7f to ribbon.color.copy(alpha = ribbon.alpha * 0.45f),
-        1f to ribbon.color.copy(alpha = ribbon.alpha),
-        startY = (ribbon.baseY - ribbon.amplitude - ribbon.height) * height,
-        endY = (ribbon.baseY + ribbon.amplitude) * height,
-    )
     drawPath(path, brush, alpha = pulse, blendMode = BlendMode.Plus)
 
     val spacing = 5.dp.toPx()

@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import net.afanasev.otonfm.common.ui.style.BrandRed
 import net.afanasev.otonfm.player.fsm.Playback
 
 enum class PlayerButtonState {
@@ -41,8 +42,6 @@ fun Playback.toButtonState(): PlayerButtonState = when (this) {
     Playback.Playing -> PlayerButtonState.PLAYING
 }
 
-private val ButtonRed = Color(0xFFCD0200)
-
 /** Darker while loading, so it reads as busy, though it stays clickable. */
 private val ButtonRedLoading = Color(0xFF660200)
 
@@ -56,7 +55,7 @@ fun PlayButton(
     modifier: Modifier = Modifier,
 ) {
     val containerColor by animateColorAsState(
-        targetValue = if (buttonState == PlayerButtonState.LOADING) ButtonRedLoading else ButtonRed,
+        targetValue = if (buttonState == PlayerButtonState.LOADING) ButtonRedLoading else BrandRed,
         label = "playButtonColor",
     )
     IconButton(

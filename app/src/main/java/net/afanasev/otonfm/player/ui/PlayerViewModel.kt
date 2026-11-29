@@ -49,6 +49,12 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         player.send(PlayerEvent.PlayPauseClicked)
     }
 
+    /** Starts playback for a voice assistant; a no-op while already playing. */
+    fun playFromSearch() {
+        connectService()
+        player.send(PlayerEvent.PlayRequested)
+    }
+
     override fun onCleared() {
         controllerFuture?.let(MediaController::releaseFuture)
         controllerFuture = null

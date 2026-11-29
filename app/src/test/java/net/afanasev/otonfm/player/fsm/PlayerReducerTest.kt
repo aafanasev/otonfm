@@ -108,6 +108,30 @@ class PlayerReducerTest {
         }
     }
 
+    @Test
+    fun `Idle or Error + PlayRequested goes to Connecting credited to OTHER`() {
+        for (from in listOf(Playback.Idle, Playback.Error(ErrorReason.NETWORK))) {
+            val next = reduce(state(from), PlayerEvent.PlayRequested)
+            assertEquals(state(Playback.Connecting), next.state)
+            assertEquals(
+                listOf(
+                    StartPlayback(URL),
+                    StartConnectTimeout(10_000),
+                    TrackAnalytics(AnalyticsEvent.Command(ControlSource.OTHER)),
+                ),
+                next.effects,
+            )
+        }
+    }
+
+    @Test
+    fun `active states + PlayRequested change nothing`() {
+        // Asking to play must never stop the radio.
+        for (from in activeStates) {
+            assertEquals(Next(state(from)), reduce(state(from), PlayerEvent.PlayRequested))
+        }
+    }
+
     // --- Stopping ---------------------------------------------------------------------------
 
     @Test

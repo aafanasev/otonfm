@@ -1,12 +1,15 @@
 package net.afanasev.otonfm
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.MediaStore
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,17 +39,22 @@ import net.afanasev.otonfm.common.navigation.BottomSheetSceneStrategy
 import net.afanasev.otonfm.common.ui.style.OtonFmTheme
 import net.afanasev.otonfm.contacts.ContactsScreen
 import net.afanasev.otonfm.menu.MenuScreen
+import net.afanasev.otonfm.player.ui.PlayerViewModel
 import net.afanasev.otonfm.theme.data.ThemeMode
 import net.afanasev.otonfm.theme.data.ThemeStore
 import net.afanasev.otonfm.theme.ui.ThemeChooserScreen
 
 class MainActivity : ComponentActivity() {
 
+    private val playerViewModel: PlayerViewModel by viewModels()
+
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         setupNotifications()
+        // Only on a fresh start: after a configuration change the intent is the same one.
+        if (savedInstanceState == null) handlePlayFromSearch(intent)
         val dataStore = DataStoreManager(applicationContext)
         val themeStore = ThemeStore(applicationContext)
 
@@ -75,7 +83,7 @@ class MainActivity : ComponentActivity() {
                         entryProvider = entryProvider {
                             entry<MainRoutes.Player> {
                                 MainScreen(
-                                    playerViewModel = viewModel(),
+                                    playerViewModel = playerViewModel,
                                     adminStatusViewModel = viewModel(),
                                     isDarkMode = isDarkMode,
                                     useArtworkAsBackground = theme == ThemeMode.ARTWORK,
@@ -172,6 +180,18 @@ class MainActivity : ComponentActivity() {
                         })
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handlePlayFromSearch(intent)
+    }
+
+    /** There is one station, so any voice search plays it, whatever the query. */
+    private fun handlePlayFromSearch(intent: Intent?) {
+        if (intent?.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
+            playerViewModel.playFromSearch()
         }
     }
 

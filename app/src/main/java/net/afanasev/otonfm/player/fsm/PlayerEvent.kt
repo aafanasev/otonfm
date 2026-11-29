@@ -9,6 +9,13 @@ sealed interface PlayerEvent {
     /** Play button tapped: starts from Idle or Error (retry), stops or cancels otherwise. */
     data object PlayPauseClicked : PlayerEvent
 
+    /**
+     * A voice assistant asked the app to play ("play OTON FM"). Starts like the play button
+     * from Idle or Error, and does nothing while already active, since asking to play should
+     * never stop the radio.
+     */
+    data object PlayRequested : PlayerEvent
+
     // service
     /** The `MediaController` that starts the service on play failed to connect. */
     data class ControllerFailed(val cause: Throwable) : PlayerEvent

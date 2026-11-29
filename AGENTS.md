@@ -23,7 +23,7 @@ OTON FM is the Android app for a live radio station, built with Jetpack Compose,
 adb shell setprop log.tag.RadioPlayer DEBUG
 ```
 
-`lintDebug` currently fails on one existing error, `MissingIntentFilterForMediaSearch` in the manifest.
+CI (`.github/workflows/ci.yml`) runs `testDebugUnitTest`, `lintDebug`, `assembleDebug`, and `minifyReleaseWithR8` on every PR, so all four must pass.
 
 ## Architecture
 

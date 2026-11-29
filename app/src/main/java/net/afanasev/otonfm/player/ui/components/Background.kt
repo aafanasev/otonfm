@@ -26,7 +26,14 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import kotlinx.coroutines.delay
 import net.afanasev.otonfm.common.ui.style.BACKGROUND_GRADIENTS
+import net.afanasev.otonfm.player.ui.components.winter.WinterPlaceholder
 import kotlin.random.Random
+
+/**
+ * Shows the winter scenes instead of the gradients while there's no artwork. Set it to false
+ * to bring the gradients back.
+ */
+private const val WINTER_SCENES = true
 
 private val Gradients: List<Pair<Color, Color>> = BACKGROUND_GRADIENTS.map { it[0] to it[1] }
 
@@ -41,7 +48,8 @@ private val ReadabilityScrim = Brush.verticalGradient(
 )
 
 /**
- * Shows an animated gradient while [artworkUri] is null, then crossfades to a blurred artwork
+ * Shows an animated placeholder while [artworkUri] is null, either the winter scenes or the
+ * gradients (see [WINTER_SCENES]), then crossfades to a blurred artwork
  * background once real artwork is available.
  */
 @Composable
@@ -54,7 +62,7 @@ fun Background(
         animationSpec = tween(1_000),
     ) { showPlaceholder ->
         if (showPlaceholder) {
-            GradientPlaceholder(modifier)
+            if (WINTER_SCENES) WinterPlaceholder(modifier) else GradientPlaceholder(modifier)
         } else {
             Box(modifier = modifier) {
                 AsyncImage(

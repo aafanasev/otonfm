@@ -27,7 +27,6 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.launch
-import net.afanasev.otonfm.auth.data.DataStoreManager
 import net.afanasev.otonfm.auth.ui.AuthViewModel
 import net.afanasev.otonfm.auth.ui.ProfileSetupScreen
 import net.afanasev.otonfm.chat.ui.ChatScreen
@@ -47,7 +46,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setupNotifications()
-        val dataStore = DataStoreManager(applicationContext)
         val themeStore = ThemeStore(applicationContext)
 
         enableEdgeToEdge()
@@ -99,7 +97,6 @@ class MainActivity : ComponentActivity() {
                                     onProfileClick = { replaceMenuWith(MainRoutes.ProfileSetup) },
                                     onSignOut = {
                                         authViewModel.signOut()
-                                        scope.launch { dataStore.saveLastProfileUpdateAt(0L) }
                                         backStack.removeLastOrNull()
                                     },
                                 )
@@ -120,23 +117,21 @@ class MainActivity : ComponentActivity() {
                             entry<MainRoutes.ProfileSetup> {
                                 val authState by authViewModel.authState.collectAsStateWithLifecycle()
                                 val currentUser = (authState as? AuthViewModel.AuthState.Authenticated)?.user
-                                val isEditMode = authState is AuthViewModel.AuthState.Authenticated
-                                val lastUpdate by dataStore.lastProfileUpdateAt.collectAsStateWithLifecycle(0L)
-                                val canEditProfile = !isEditMode || System.currentTimeMillis() - lastUpdate > 3_600_000L
+                                val canSubmit by authViewModel.canSubmitProfile.collectAsStateWithLifecycle()
+                                val saveState by authViewModel.profileSaveState.collectAsStateWithLifecycle()
+
+                                LaunchedEffect(Unit) {
+                                    authViewModel.clearProfileSaveError()
+                                    authViewModel.profileSaved.collect { backStack.removeLastOrNull() }
+                                }
 
                                 ProfileSetupScreen(
                                     initialName = currentUser?.displayName ?: "",
                                     initialFlag = currentUser?.countryFlag?.takeIf { it.isNotEmpty() },
-                                    submitEnabled = canEditProfile,
-                                    onProfileSetup = { displayName, countryFlag ->
-                                        if (isEditMode) {
-                                            authViewModel.updateProfile(displayName, countryFlag)
-                                            scope.launch { dataStore.saveLastProfileUpdateAt(System.currentTimeMillis()) }
-                                        } else {
-                                            authViewModel.saveProfile(displayName, countryFlag)
-                                        }
-                                        backStack.removeLastOrNull()
-                                    },
+                                    submitEnabled = canSubmit,
+                                    isSaving = saveState == AuthViewModel.ProfileSaveState.Saving,
+                                    showSaveError = saveState == AuthViewModel.ProfileSaveState.Failed,
+                                    onProfileSetup = authViewModel::submitProfile,
                                 )
                             }
                             entry<MainRoutes.Chat>(

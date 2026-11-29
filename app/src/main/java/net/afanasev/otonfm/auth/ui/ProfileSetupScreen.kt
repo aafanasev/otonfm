@@ -28,6 +28,8 @@ fun ProfileSetupScreen(
     initialName: String = "",
     initialFlag: String? = null,
     submitEnabled: Boolean = true,
+    isSaving: Boolean = false,
+    showSaveError: Boolean = false,
     onProfileSetup: (displayName: String, countryFlag: String) -> Unit,
 ) {
     var displayName by rememberSaveable { mutableStateOf(initialName) }
@@ -77,9 +79,18 @@ fun ProfileSetupScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        if (showSaveError) {
+            Text(
+                text = stringResource(R.string.profile_setup_save_error),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
         Button(
-            onClick = { onProfileSetup(displayName.trim(), selectedFlag!!) },
-            enabled = isValid && submitEnabled,
+            onClick = { selectedFlag?.let { onProfileSetup(displayName.trim(), it) } },
+            enabled = isValid && submitEnabled && !isSaving,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(stringResource(R.string.profile_setup_submit))
@@ -91,4 +102,10 @@ fun ProfileSetupScreen(
 @Composable
 private fun ProfileSetupScreenPreview() {
     ProfileSetupScreen(onProfileSetup = { _, _ -> })
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+private fun ProfileSetupScreenErrorPreview() {
+    ProfileSetupScreen(initialName = "Айаал", initialFlag = "yakutia", showSaveError = true, onProfileSetup = { _, _ -> })
 }

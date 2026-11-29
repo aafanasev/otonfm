@@ -1,8 +1,6 @@
 package net.afanasev.otonfm.player.fsm
 
 import android.os.SystemClock
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -52,12 +50,7 @@ internal class PlayerEffectHandler(
             // Order matters, see PlayerEffect.StartPlayback.
             is PlayerEffect.StartPlayback -> command {
                 it.stop()
-                it.setMediaItem(
-                    MediaItem.Builder()
-                        .setUri(effect.streamUrl)
-                        .setMediaMetadata(MediaMetadata.Builder().setArtist(metadata.stationName).build())
-                        .build()
-                )
+                it.setMediaItem(stationMediaItem(effect.streamUrl, metadata.stationName))
                 it.play()
                 it.prepare()
             }

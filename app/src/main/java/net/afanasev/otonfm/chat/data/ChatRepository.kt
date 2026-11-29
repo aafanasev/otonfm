@@ -3,6 +3,7 @@ package net.afanasev.otonfm.chat.data
 import android.os.SystemClock
 import com.google.firebase.Firebase
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
@@ -34,6 +35,7 @@ class ChatRepository {
     fun observeMessages(): Flow<List<MessageModel>> = callbackFlow {
         val startedAt = SystemClock.elapsedRealtime()
         val loaded = AtomicBoolean(false)
+        val reportedBadDocs = mutableSetOf<String>()
         val loadTimeout = launch {
             delay(LOAD_TIMEOUT_MS)
             if (!loaded.get()) Logger.logChatError("load_timeout", null)
@@ -59,7 +61,7 @@ class ChatRepository {
                 }
 
                 val messages = snapshot?.documents?.mapNotNull { doc ->
-                    doc.toObject(MessageModel::class.java)?.copy(id = doc.id)
+                    toMessage(doc, reportedBadDocs, "parse_message")
                 }?.filter { !it.isHidden } ?: emptyList()
 
                 trySend(messages)
@@ -79,6 +81,7 @@ class ChatRepository {
      * when it is hidden, or when the query fails (the error is logged).
      */
     fun observePinnedMessage(): Flow<MessageModel?> = callbackFlow {
+        val reportedBadDocs = mutableSetOf<String>()
         val registration = collection
             .whereEqualTo("isPinned", true)
             .orderBy("createdAt", Query.Direction.DESCENDING)
@@ -93,7 +96,7 @@ class ChatRepository {
                 // isHidden is checked here rather than in the query because older
                 // documents may lack the field, and isHidden == false would skip them.
                 val pinnedMessage = snapshot?.documents?.firstOrNull()
-                    ?.let { doc -> doc.toObject(MessageModel::class.java)?.copy(id = doc.id) }
+                    ?.let { doc -> toMessage(doc, reportedBadDocs, "parse_pinned") }
                     ?.takeUnless { it.isHidden }
 
                 trySend(pinnedMessage)
@@ -121,3 +124,16 @@ class ChatRepository {
             .update("lastMessageAt", Timestamp.now())
     }
 }
+
+/**
+ * Maps [doc], or returns null when a field has the wrong type: `toObject()` throws then, and
+ * from a snapshot listener that would crash the app. A bad document is reported as a [kind]
+ * chat error once per listener, by tracking ids in [reported], not on every snapshot.
+ */
+private fun toMessage(doc: DocumentSnapshot, reported: MutableSet<String>, kind: String): MessageModel? =
+    try {
+        doc.toObject(MessageModel::class.java)?.copy(id = doc.id)
+    } catch (e: RuntimeException) {
+        if (reported.add(doc.id)) Logger.logChatError(kind, e)
+        null
+    }

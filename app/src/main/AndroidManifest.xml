@@ -64,6 +64,12 @@
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="fcm_default" />
 
+        <!-- The icon FCM uses for pushes it shows itself, while the app isn't in the foreground.
+             Without it FCM falls back to the adaptive launcher icon, which can't be a small icon. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />

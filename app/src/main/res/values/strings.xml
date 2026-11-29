@@ -21,6 +21,8 @@
 
     <string name="player_next_track_prefix">Сотору</string>
 
+    <string name="notification_channel_general">Общие</string>
+
     <string name="chat_button_label">Чат</string>
     <string name="chat_send">Отправить</string>
     <string name="chat_input_hint">Написать сообщение…</string>

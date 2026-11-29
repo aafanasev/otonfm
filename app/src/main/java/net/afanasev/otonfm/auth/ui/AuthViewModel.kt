@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
@@ -23,6 +25,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import net.afanasev.otonfm.R
 import net.afanasev.otonfm.auth.data.AuthRepository
@@ -33,7 +36,11 @@ import net.afanasev.otonfm.auth.data.UserRepository
 import net.afanasev.otonfm.common.log.Logger
 
 /** How long after a profile edit the next one is allowed. */
-private const val PROFILE_EDIT_COOLDOWN_MS = 60 * 60 * 1000L
+internal const val PROFILE_EDIT_COOLDOWN_MS = 60 * 60 * 1000L
+
+/** How long until the profile may be edited again; 0 for a new profile or a finished cooldown. */
+internal fun profileEditCooldownRemainingMs(isEdit: Boolean, lastUpdateAt: Long, now: Long): Long =
+    if (isEdit) (lastUpdateAt + PROFILE_EDIT_COOLDOWN_MS - now).coerceAtLeast(0) else 0
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AuthViewModel(application: Application) : AndroidViewModel(application) {
@@ -74,10 +81,21 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
      * [PROFILE_EDIT_COOLDOWN_MS] has passed since the last one. False until the time is loaded.
      */
     val canSubmitProfile: StateFlow<Boolean> =
-        combine(_authState, dataStore.lastProfileUpdateAt) { state, lastUpdate ->
-            state !is AuthState.Authenticated ||
-                System.currentTimeMillis() - lastUpdate > PROFILE_EDIT_COOLDOWN_MS
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        combine(
+            // Only the edit mode matters: user-document updates mustn't restart the wait.
+            _authState.map { it is AuthState.Authenticated }.distinctUntilChanged(),
+            dataStore.lastProfileUpdateAt,
+        ) { isEdit, lastUpdate -> isEdit to lastUpdate }
+            .transformLatest { (isEdit, lastUpdate) ->
+                val remaining = profileEditCooldownRemainingMs(isEdit, lastUpdate, System.currentTimeMillis())
+                if (remaining > 0) {
+                    emit(false)
+                    // Re-enables the button once the hour is over, even with nothing else changing.
+                    delay(remaining)
+                }
+                emit(true)
+            }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** Set while signing in, so a new user is taken to the profile setup once it's known. */
     @Volatile private var pendingSignIn = false

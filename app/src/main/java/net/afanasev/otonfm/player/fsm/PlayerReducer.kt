@@ -62,6 +62,20 @@ private fun transition(state: PlayerState, event: PlayerEvent, policy: PlayerPol
     when (event) {
         PlayerEvent.PlayPauseClicked -> onPlayPause(state, policy)
 
+        // Credited to OTHER: the request comes from an assistant, not the play button.
+        PlayerEvent.PlayRequested -> when (state.playback) {
+            Playback.Idle, is Playback.Error -> Next(
+                state.copy(playback = Playback.Connecting),
+                listOf(
+                    StartPlayback(policy.streamUrl),
+                    StartConnectTimeout(policy.connectTimeoutMs),
+                    TrackAnalytics(AnalyticsEvent.Command(ControlSource.OTHER)),
+                ),
+            )
+
+            else -> Next(state)
+        }
+
         is PlayerEvent.ControllerCommand -> Next(state, listOf(TrackAnalytics(AnalyticsEvent.Command(event.source))))
 
         is PlayerEvent.ControllerFailed -> {

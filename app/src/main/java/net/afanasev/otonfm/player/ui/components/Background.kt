@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -57,6 +58,12 @@ fun Background(
     artworkUri: String?,
     modifier: Modifier = Modifier,
 ) {
+    // While the artwork fades out to the placeholder, artworkUri is already null: keep drawing
+    // the last real artwork, or the fading-out side would go blank at once.
+    var lastArtworkUri by remember { mutableStateOf(artworkUri) }
+    if (artworkUri != null) lastArtworkUri = artworkUri
+
+    // Keyed on null vs non-null only: a change from one artwork to another is Coil's crossfade.
     Crossfade(
         targetState = artworkUri == null,
         animationSpec = tween(1_000),
@@ -67,7 +74,7 @@ fun Background(
             Box(modifier = modifier) {
                 AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current)
-                        .data(artworkUri)
+                        .data(lastArtworkUri)
                         .crossfade(true)
                         .build(),
                     contentDescription = null,

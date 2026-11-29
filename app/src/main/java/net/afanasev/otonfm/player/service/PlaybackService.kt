@@ -33,9 +33,21 @@ import net.afanasev.otonfm.player.fsm.ControlSource
 import net.afanasev.otonfm.player.fsm.Playback
 import net.afanasev.otonfm.player.fsm.PlayerEvent
 import net.afanasev.otonfm.player.fsm.RadioPlayer
+import net.afanasev.otonfm.player.fsm.STATION_MEDIA_ID
+import net.afanasev.otonfm.player.fsm.stationMediaItem
 
 private const val ROOT_ID = "root"
-private const val STATION_ID = "station"
+
+/**
+ * Controller commands that start or stop listening, credited in listening-session analytics.
+ * Setting the media item is how Android Auto starts the station from its browse list.
+ */
+private val SESSION_COMMANDS_TRACKED = setOf(
+    Player.COMMAND_PLAY_PAUSE,
+    Player.COMMAND_STOP,
+    Player.COMMAND_SET_MEDIA_ITEM,
+    Player.COMMAND_CHANGE_MEDIA_ITEMS,
+)
 
 /**
  * Controllers that are the system's own media controls: System UI (lock screen, quick settings
@@ -86,11 +98,25 @@ class PlaybackService : MediaLibraryService() {
             controller: MediaSession.ControllerInfo,
             playerCommand: Int,
         ): Int {
-            if (playerCommand == Player.COMMAND_PLAY_PAUSE || playerCommand == Player.COMMAND_STOP) {
+            if (playerCommand in SESSION_COMMANDS_TRACKED) {
                 radioPlayer.send(PlayerEvent.ControllerCommand(controlSource(session, controller)))
             }
             return super.onPlayerCommandRequest(session, controller, playerCommand)
         }
+
+        /**
+         * Android Auto plays a browse item by sending back only its media id: Media3 doesn't
+         * pass an item's URI between apps, and the default rejects items without one ("Could
+         * not load your selection"). There is one station, so every request, including a voice
+         * search, resolves to the same item the app's own play button uses. The list keeps its
+         * size, so the start index of a set request (which comes through here) stays valid.
+         */
+        override fun onAddMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+        ): ListenableFuture<MutableList<MediaItem>> =
+            Futures.immediateFuture(MutableList(mediaItems.size) { stationItem() })
 
         override fun onGetLibraryRoot(
             session: MediaLibrarySession,
@@ -125,7 +151,7 @@ class PlaybackService : MediaLibraryService() {
             }
             val stationName = getString(R.string.app_name)
             val stationItem = MediaItem.Builder()
-                .setMediaId(STATION_ID)
+                .setMediaId(STATION_MEDIA_ID)
                 .setUri(getString(R.string.stream_url))
                 .setMediaMetadata(
                     MediaMetadata.Builder()
@@ -198,6 +224,9 @@ class PlaybackService : MediaLibraryService() {
             .setSessionActivity(sessionActivity)
             .build()
     }
+
+    private fun stationItem(): MediaItem =
+        stationMediaItem(getString(R.string.stream_url), getString(R.string.app_name))
 
     private fun controlSource(session: MediaSession, controller: MediaSession.ControllerInfo): ControlSource =
         when {

@@ -238,6 +238,7 @@ class PlaybackService : MediaLibraryService() {
     private fun stationItem(): MediaItem =
         stationMediaItem(getString(R.string.stream_url), getString(R.string.app_name))
 
+    @OptIn(UnstableApi::class) // The controller type checks are still marked unstable.
     private fun controlSource(session: MediaSession, controller: MediaSession.ControllerInfo): ControlSource =
         when {
             session.isAutoCompanionController(controller) || session.isAutomotiveController(controller) ->

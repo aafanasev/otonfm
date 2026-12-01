@@ -70,36 +70,26 @@ fun PlayButton(
                 spotColor = Color.Black
             ),
     ) {
-        if (buttonState == PlayerButtonState.LOADING) {
-            CircularProgressIndicator(
+        when (buttonState) {
+            PlayerButtonState.LOADING -> CircularProgressIndicator(
                 color = Color.White,
                 modifier = Modifier.size(54.dp),
             )
-        } else {
-            val icon: ImageVector
-            val desc: String
-            when (buttonState) {
-                PlayerButtonState.PAUSED -> {
-                    icon = Icons.Filled.PlayArrow
-                    desc = "Play"
-                }
 
-                PlayerButtonState.PLAYING -> {
-                    icon = Icons.Filled.Pause
-                    desc = "Pause"
-                }
-
-                PlayerButtonState.LOADING -> throw IllegalStateException()
-            }
-
-            Icon(
-                imageVector = icon,
-                contentDescription = desc,
-                tint = Color.White,
-                modifier = Modifier.size(54.dp),
-            )
+            PlayerButtonState.PAUSED -> PlayButtonIcon(Icons.Filled.PlayArrow, "Play")
+            PlayerButtonState.PLAYING -> PlayButtonIcon(Icons.Filled.Pause, "Pause")
         }
     }
+}
+
+@Composable
+private fun PlayButtonIcon(icon: ImageVector, contentDescription: String) {
+    Icon(
+        imageVector = icon,
+        contentDescription = contentDescription,
+        tint = Color.White,
+        modifier = Modifier.size(54.dp),
+    )
 }
 
 @Preview

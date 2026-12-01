@@ -1,6 +1,5 @@
 package net.afanasev.otonfm.chat.ui.components
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
@@ -39,8 +37,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import net.afanasev.otonfm.R
 import net.afanasev.otonfm.common.ui.components.FlagIcon
+import net.afanasev.otonfm.common.ui.components.YAKUTIA_FLAG
+import net.afanasev.otonfm.common.ui.components.YAKUTIA_FLAG_DESCRIPTION
+import net.afanasev.otonfm.common.ui.components.YakutiaFlag
 import net.afanasev.otonfm.chat.data.MessageModel
 import net.afanasev.otonfm.chat.data.MessageType
 import net.afanasev.otonfm.common.ui.style.OtonFmTheme
@@ -86,12 +86,13 @@ fun MessageRow(
 @Composable
 private fun UserMessageRow(message: MessageModel, modifier: Modifier = Modifier) {
     val nameColor = nameColor(message.authorName, message.authorIsAdmin)
-    val isYakutia = message.authorFlag == "yakutia"
+    val isYakutia = message.authorFlag == YAKUTIA_FLAG
     val flagKey = "flag"
 
     val annotated = buildAnnotatedString {
         if (isYakutia) {
-            appendInlineContent(flagKey, "�")
+            // The alternate text stands in for the image when the text is read aloud or copied.
+            appendInlineContent(flagKey, YAKUTIA_FLAG_DESCRIPTION)
         } else {
             append(message.authorFlag)
         }
@@ -111,11 +112,7 @@ private fun UserMessageRow(message: MessageModel, modifier: Modifier = Modifier)
                 placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
             )
         ) {
-            Image(
-                painter = painterResource(R.drawable.flag_yakutia),
-                contentDescription = "Yakutia",
-                modifier = Modifier.fillMaxSize(),
-            )
+            YakutiaFlag(modifier = Modifier.fillMaxSize())
         })
     } else {
         emptyMap()

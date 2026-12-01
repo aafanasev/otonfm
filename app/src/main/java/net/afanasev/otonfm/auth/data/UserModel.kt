@@ -8,5 +8,6 @@ data class UserModel(
     @JvmField var isAdmin: Boolean = false,
     @JvmField var isPremium: Boolean = false,
     var lastMessageAt: Timestamp? = null,
-    var createdAt: Timestamp = Timestamp.now(),
+    // Nullable so a document with an explicit null still maps.
+    var createdAt: Timestamp? = null,
 )

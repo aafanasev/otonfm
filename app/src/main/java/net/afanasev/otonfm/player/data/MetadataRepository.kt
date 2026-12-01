@@ -9,6 +9,7 @@ import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.UserAgent
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
 import io.ktor.serialization.ContentConvertException
@@ -24,11 +25,14 @@ import java.net.SocketTimeoutException
 private const val TIMEOUT_MS = 6_000L
 private const val RETRY_MAX_COUNT = 3
 private const val RETRY_DELAY_MS = 2_000L
+private const val RADIO_CO_IMAGES = "https://images.radio.co/"
 
 /**
  * Station metadata: the fixed [stationName], plus artwork and the next track fetched from the
  * [radio.co](https://radio.co) public status API. Fetch failures are reported through the
  * callbacks and returned as null.
+ *
+ * On the relay route both come through the relay, if there is one; it answers with the same JSON.
  *
  * [onFetchError] gets a stable failure category for analytics (see [failureType]) as well as
  * the throwable.
@@ -38,22 +42,22 @@ class MetadataRepository(
     val stationName: String,
     private val onFetchError: (source: String, type: String, throwable: Throwable) -> Unit,
     private val onArtworkMismatch: (attempt: Int, maxAttempts: Int, retryDelayMs: Long) -> Unit,
+    private val relayBaseUrl: () -> String?,
     private val httpClient: HttpClient = metadataHttpClient(Android.create()),
 ) {
 
-    private val statusUrl = "https://public.radio.co/stations/$stationId/status?v="
-    private val nextTrackUrl = "https://public.radio.co/stations/$stationId/next?v="
+    private val directBaseUrl = "https://public.radio.co/stations/$stationId"
 
     /**
      * Returns the artwork for [expectedTitle], or null if unavailable or mismatched. A failed
      * fetch is reported only as a fetch error, not also as a mismatch.
      */
-    suspend fun fetchArtworkUri(expectedTitle: String): String? {
+    suspend fun fetchArtworkUri(expectedTitle: String, route: StreamRoute): String? {
         repeat(RETRY_MAX_COUNT) { attemptIdx ->
-            val status = loadStatus()
+            val status = loadStatus(route)
             if (status != null) {
                 if (status.currentTrack.title == expectedTitle) {
-                    return status.currentTrack.artworkUri
+                    return status.currentTrack.artworkUri?.let { imageUri(it, route) }
                 }
                 onArtworkMismatch(attemptIdx + 1, RETRY_MAX_COUNT, RETRY_DELAY_MS)
             }
@@ -63,9 +67,9 @@ class MetadataRepository(
         return null
     }
 
-    private suspend fun loadStatus(): StatusModel? {
+    private suspend fun loadStatus(route: StreamRoute): StatusModel? {
         return try {
-            httpClient.get(statusUrl + System.currentTimeMillis()).body()
+            httpClient.get(url("status", route)).body()
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
             onFetchError("status", failureType(e), e)
@@ -74,14 +78,30 @@ class MetadataRepository(
     }
 
     /** Returns the title of the next scheduled track, or null if unknown. */
-    suspend fun fetchNextTrack(): String? {
+    suspend fun fetchNextTrack(route: StreamRoute): String? {
         return try {
-            val response: NextTrackModel = httpClient.get(nextTrackUrl + System.currentTimeMillis()).body()
+            val response: NextTrackModel = httpClient.get(url("next", route)).body()
             response.nextTrack.title
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
             onFetchError("next_track", failureType(e), e)
             null
+        }
+    }
+
+    private fun relayBaseUrl(route: StreamRoute): String? =
+        if (route == StreamRoute.RELAY) relayBaseUrl() else null
+
+    private fun url(path: String, route: StreamRoute): String =
+        "${relayBaseUrl(route) ?: directBaseUrl}/$path?v=${System.currentTimeMillis()}"
+
+    /** The relay leaves the addresses in its JSON as they are, and serves only images.radio.co. */
+    private fun imageUri(uri: String, route: StreamRoute): String {
+        val relay = relayBaseUrl(route)
+        return if (relay != null && uri.startsWith(RADIO_CO_IMAGES)) {
+            "$relay/images/${uri.removePrefix(RADIO_CO_IMAGES)}"
+        } else {
+            uri
         }
     }
 }
@@ -107,6 +127,9 @@ internal fun metadataHttpClient(engine: HttpClientEngine): HttpClient = HttpClie
             ignoreUnknownKeys = true
             isLenient = true
         })
+    }
+    install(UserAgent) {
+        agent = USER_AGENT
     }
     install(HttpTimeout) {
         requestTimeoutMillis = TIMEOUT_MS

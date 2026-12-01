@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import net.afanasev.otonfm.player.data.StreamRoute
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -21,7 +22,7 @@ class RadioPlayerTest {
 
     private fun TestScope.player(effects: FakeEffects): RadioPlayer {
         val playerScope = TestScope(StandardTestDispatcher(testScheduler))
-        return RadioPlayer(PlayerPolicy(streamUrl = "url"), playerScope.backgroundScope) { effects }
+        return RadioPlayer({ PlayerPolicy(streamUrl = "url") }, playerScope.backgroundScope) { effects }
     }
 
     @Test
@@ -34,8 +35,22 @@ class RadioPlayerTest {
         runCurrent()
 
         assertEquals(Playback.Connecting, player.state.value.playback)
-        assertTrue(PlayerEffect.FetchNextTrack("A") in effects.handled)
+        assertTrue(PlayerEffect.FetchNextTrack("A", StreamRoute.DIRECT) in effects.handled)
         assertTrue(PlayerEffect.StartPlayback("url") in effects.handled)
+    }
+
+    @Test
+    fun `the policy is read for every event`() = runTest {
+        val effects = FakeEffects()
+        var url = "first"
+        val playerScope = TestScope(StandardTestDispatcher(testScheduler))
+        val player = RadioPlayer({ PlayerPolicy(streamUrl = url) }, playerScope.backgroundScope) { effects }
+
+        url = "second"
+        player.send(PlayerEvent.PlayPauseClicked)
+        runCurrent()
+
+        assertTrue(PlayerEffect.StartPlayback("second") in effects.handled)
     }
 
     @Test

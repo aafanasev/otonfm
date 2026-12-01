@@ -1,5 +1,7 @@
 package net.afanasev.otonfm.player.fsm
 
+import net.afanasev.otonfm.player.data.StreamRoute
+
 /**
  * Everything the UI needs to render the player. Playback status and now-playing info are
  * independent, so the track info survives pauses and errors.
@@ -7,6 +9,8 @@ package net.afanasev.otonfm.player.fsm
 data class PlayerState(
     val playback: Playback = Playback.Idle,
     val nowPlaying: NowPlaying = NowPlaying(),
+    /** The route in use while active; otherwise the last one used. */
+    val route: StreamRoute = StreamRoute.DIRECT,
 )
 
 sealed interface Playback {
@@ -24,7 +28,10 @@ sealed interface Playback {
     /** Was playing, but the stream stalled. */
     data object Buffering : Playback
 
-    /** The stream failed; waiting to retry, or retry [attempt] is in progress. */
+    /**
+     * The stream failed; waiting to retry, or retry [attempt] is in progress. Attempt 0 is a fresh
+     * start after a network change.
+     */
     data class Reconnecting(val attempt: Int) : Playback
 
     data class Error(val reason: ErrorReason) : Playback

@@ -18,10 +18,17 @@ android {
         versionCode = 16
         versionName = "2.0.0"
 
+        buildConfigField("String", "DEBUG_STREAM_URL", "\"\"")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        debug {
+            // -PdebugStreamUrl=... replaces the radio.co stream, to test falling back to the relay.
+            val streamUrl = providers.gradleProperty("debugStreamUrl").getOrElse("")
+            buildConfigField("String", "DEBUG_STREAM_URL", "\"$streamUrl\"")
+        }
         release {
             isDebuggable = false
             isMinifyEnabled = true
@@ -113,6 +120,7 @@ dependencies {
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.messaging)
+    implementation(libs.firebase.config)
 
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play)

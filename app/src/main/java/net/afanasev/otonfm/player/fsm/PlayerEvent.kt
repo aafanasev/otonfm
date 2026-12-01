@@ -33,6 +33,9 @@ sealed interface PlayerEvent {
     data class PlayerChanged(val snapshot: PlayerSnapshot) : PlayerEvent
     data class MetadataChanged(val metadata: TrackMetadata) : PlayerEvent
 
+    /** The device moved to another network connection: Wi-Fi, mobile, or VPN. */
+    data object NetworkChanged : PlayerEvent
+
     // effect results
     data class NextTrackLoaded(val forTitle: String, val nextTitle: String?) : PlayerEvent
 
@@ -68,6 +71,8 @@ data class PlayerSnapshot(
     val playbackState: Int,
     val isPlaying: Boolean,
     val error: PlaybackException? = null,
+    /** The address of the current media item, which a controller may have set. */
+    val streamUrl: String? = null,
 )
 
 /**
@@ -82,6 +87,7 @@ internal fun Player.toSnapshot(error: PlaybackException? = playerError) =
         playbackState = playbackState,
         isPlaying = isPlaying,
         error = error,
+        streamUrl = currentMediaItem?.localConfiguration?.uri?.toString(),
     )
 
 internal fun MediaMetadata.toTrackMetadata() =

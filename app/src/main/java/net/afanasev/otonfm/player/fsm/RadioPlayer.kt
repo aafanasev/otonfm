@@ -1,6 +1,8 @@
 package net.afanasev.otonfm.player.fsm
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import android.util.Log
 import androidx.media3.common.Player
 import kotlinx.coroutines.CoroutineScope
@@ -11,10 +13,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import net.afanasev.otonfm.BuildConfig
 import net.afanasev.otonfm.R
 import net.afanasev.otonfm.common.log.Logger
 import net.afanasev.otonfm.player.data.MetadataRepository
+import net.afanasev.otonfm.player.data.RelayConfig
+import net.afanasev.otonfm.player.data.RelayMemory
 
+private const val RELAY_PREFERENCES = "stream_relay"
 private const val RADIO_CO_STATION_ID = "s696f24a77"
 
 /**
@@ -26,9 +32,11 @@ private const val RADIO_CO_STATION_ID = "s696f24a77"
  *
  * It doesn't start the service: [net.afanasev.otonfm.player.ui.PlayerViewModel] does on
  * the first play, and the service then [attach]es its player.
+ *
+ * [policy] is read for every event, as the relay's address and the route to start from change.
  */
 class RadioPlayer internal constructor(
-    private val policy: PlayerPolicy,
+    private val policy: () -> PlayerPolicy,
     scope: CoroutineScope,
     effectsFactory: (send: (PlayerEvent) -> Unit) -> PlayerEffects,
 ) {
@@ -36,6 +44,10 @@ class RadioPlayer internal constructor(
     private val _state = MutableStateFlow(PlayerState())
 
     val state: StateFlow<PlayerState> = _state.asStateFlow()
+
+    /** The address a new start should use, for starts by a controller such as Android Auto. */
+    val startUrl: String
+        get() = policy().startUrl
 
     private val events = Channel<PlayerEvent>(Channel.UNLIMITED)
     private val effects = effectsFactory(::send)
@@ -63,7 +75,7 @@ class RadioPlayer internal constructor(
         scope.launch {
             for (event in events) {
                 val before = _state.value
-                val next = reduce(before, event, policy)
+                val next = reduce(before, event, policy())
                 log(event, before, next)
                 _state.value = next.state
                 next.effects.forEach(effects::handle)
@@ -124,8 +136,22 @@ class RadioPlayer internal constructor(
 
         private fun create(context: Context): RadioPlayer {
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-            return RadioPlayer(
-                policy = PlayerPolicy(streamUrl = context.getString(R.string.stream_url)),
+            val streamUrl = BuildConfig.DEBUG_STREAM_URL.ifEmpty { context.getString(R.string.stream_url) }
+            val connectivity = context.getSystemService(ConnectivityManager::class.java)
+            val relayConfig = RelayConfig().apply { load() }
+            val relayMemory = RelayMemory(
+                preferences = context.getSharedPreferences(RELAY_PREFERENCES, Context.MODE_PRIVATE),
+                now = System::currentTimeMillis,
+                networkId = { connectivity.activeNetwork?.networkHandle },
+            )
+            val player = RadioPlayer(
+                policy = {
+                    PlayerPolicy(
+                        streamUrl = streamUrl,
+                        relayStreamUrl = relayConfig.baseUrl?.let { "$it/listen" },
+                        rememberedRoute = relayMemory.startRoute,
+                    )
+                },
                 scope = scope,
             ) { send ->
                 PlayerEffectHandler(
@@ -134,11 +160,29 @@ class RadioPlayer internal constructor(
                         stationName = context.getString(R.string.app_name),
                         onFetchError = Logger::onMetadataFetchError,
                         onArtworkMismatch = Logger::onArtworkMismatch,
+                        relayBaseUrl = relayConfig::baseUrl,
                     ),
+                    rememberRoute = relayMemory::remember,
                     scope = scope,
                     send = send,
                 )
             }
+            player.watchNetwork(connectivity)
+            return player
+        }
+
+        /** Never unregistered: the player lives as long as the process. */
+        private fun RadioPlayer.watchNetwork(connectivity: ConnectivityManager) {
+            connectivity.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                // Registering reports the current network, which isn't a change.
+                private var current = connectivity.activeNetwork
+
+                override fun onAvailable(network: Network) {
+                    if (network == current) return
+                    current = network
+                    send(PlayerEvent.NetworkChanged)
+                }
+            })
         }
     }
 }

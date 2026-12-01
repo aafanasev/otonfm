@@ -15,7 +15,10 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
@@ -32,6 +35,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import net.afanasev.otonfm.BuildConfig
 import net.afanasev.otonfm.R
+import net.afanasev.otonfm.player.data.USER_AGENT
 import net.afanasev.otonfm.player.fsm.ControlSource
 import net.afanasev.otonfm.player.fsm.Playback
 import net.afanasev.otonfm.player.fsm.PlayerEvent
@@ -155,7 +159,7 @@ class PlaybackService : MediaLibraryService() {
             val stationName = getString(R.string.app_name)
             val stationItem = MediaItem.Builder()
                 .setMediaId(STATION_MEDIA_ID)
-                .setUri(getString(R.string.stream_url))
+                .setUri(radioPlayer.startUrl)
                 .setMediaMetadata(
                     MediaMetadata.Builder()
                         .setTitle(stationName)
@@ -199,8 +203,14 @@ class PlaybackService : MediaLibraryService() {
         super.onDestroy()
     }
 
+    @OptIn(UnstableApi::class) // The data source and load error policy APIs are still marked unstable.
     private fun initMediaSession() {
+        val httpFactory = DefaultHttpDataSource.Factory().setUserAgent(USER_AGENT)
         val player = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(
+                DefaultMediaSourceFactory(DefaultDataSource.Factory(this, httpFactory))
+                    .setLoadErrorHandlingPolicy(StreamLoadErrorPolicy()),
+            )
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -236,7 +246,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun stationItem(): MediaItem =
-        stationMediaItem(getString(R.string.stream_url), getString(R.string.app_name))
+        stationMediaItem(radioPlayer.startUrl, getString(R.string.app_name))
 
     @OptIn(UnstableApi::class) // The controller type checks are still marked unstable.
     private fun controlSource(session: MediaSession, controller: MediaSession.ControllerInfo): ControlSource =

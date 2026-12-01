@@ -1,5 +1,7 @@
 package net.afanasev.otonfm.player.fsm
 
+import net.afanasev.otonfm.player.data.StreamRoute
+
 /**
  * Player commands ([StartPlayback], [StopPlayback], [StopForRetry]) run on the service's
  * ExoPlayer; the rest run in the process-wide [RadioPlayer].
@@ -21,11 +23,15 @@ internal sealed interface PlayerEffect {
     data object StopForRetry : PlayerEffect
 
     /** Cancels the previous fetch. */
-    data class FetchNextTrack(val forTitle: String) : PlayerEffect
+    data class FetchNextTrack(val forTitle: String, val route: StreamRoute) : PlayerEffect
 
     /** Cancels the previous fetch. */
-    data class FetchArtwork(val forTitle: String) : PlayerEffect
+    data class FetchArtwork(val forTitle: String, val route: StreamRoute) : PlayerEffect
 
+    /** Remembers the relay that played after radio.co failed, or forgets it once radio.co plays. */
+    data class RememberRoute(val route: StreamRoute) : PlayerEffect
+
+    /** Times the wait for audio: while connecting, and while buffering if there's a relay. */
     data class StartConnectTimeout(val millis: Long) : PlayerEffect
     data object CancelConnectTimeout : PlayerEffect
     data class ScheduleRetry(val attempt: Int, val delayMs: Long) : PlayerEffect
@@ -59,7 +65,7 @@ internal sealed interface AnalyticsEvent {
      * Audio started. Emitted on every entry into Playing, including after buffering or a
      * reconnect; [ListenSessionTracker] starts a session only on the first.
      */
-    data object ListenStarted : AnalyticsEvent
+    data class ListenStarted(val route: StreamRoute) : AnalyticsEvent
 
     /** Playback is no longer wanted. Ends the session, if audio played since it was wanted. */
     data class ListenEnded(val end: ListenEnd) : AnalyticsEvent

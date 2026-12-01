@@ -83,13 +83,21 @@ object Logger {
      * @param startSource in_app, android_auto, media_controls, other or unknown
      * @param endReason stop, service_destroyed or error_<reason>
      * @param endSource who stopped it, only for a stop: a start source, or system
+     * @param route direct or relay: where its last audio came from
      */
-    fun onListenSession(durationSec: Long, startSource: String, endReason: String, endSource: String?) {
+    fun onListenSession(
+        durationSec: Long,
+        startSource: String,
+        endReason: String,
+        endSource: String?,
+        route: String,
+    ) {
         analytics.logEvent("listen_session", Bundle().apply {
             putLong("duration_sec", durationSec)
             putString("start_source", startSource)
             putString("end_reason", endReason)
             endSource?.let { putString("end_source", it) }
+            putString("route", route)
         })
     }
 

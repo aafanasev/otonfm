@@ -2,6 +2,7 @@ package net.afanasev.otonfm.player.fsm
 
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import net.afanasev.otonfm.player.data.StreamRoute
 import net.afanasev.otonfm.player.fsm.AnalyticsEvent.PlayButtonClick
 import net.afanasev.otonfm.player.fsm.AnalyticsEvent.ListenEnded
 import net.afanasev.otonfm.player.fsm.AnalyticsEvent.ListenStarted
@@ -70,7 +71,7 @@ class PlayerReducerTest {
     private val networkError = error(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED)
     private val sourceError = error(PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED)
 
-    private val listenStarted = TrackAnalytics(ListenStarted)
+    private val listenStarted = TrackAnalytics(ListenStarted(StreamRoute.DIRECT))
     private val listenStopped = TrackAnalytics(ListenEnded(ListenEnd.Stopped))
     private fun listenFailed(reason: ErrorReason) = TrackAnalytics(ListenEnded(ListenEnd.Failed(reason)))
 
@@ -348,7 +349,7 @@ class PlayerReducerTest {
         for (from in activeStates + Playback.Idle) {
             val next = reduce(state(from), MetadataChanged(TrackMetadata("Song C")))
             assertEquals(PlayerState(from, NowPlaying("Song C", "art://a", "")), next.state)
-            assertEquals(listOf(FetchArtwork("Song C"), FetchNextTrack("Song C")), next.effects)
+            assertEquals(listOf(FetchArtwork("Song C", StreamRoute.DIRECT), FetchNextTrack("Song C", StreamRoute.DIRECT)), next.effects)
         }
     }
 

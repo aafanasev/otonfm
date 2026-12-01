@@ -1,5 +1,7 @@
 package net.afanasev.otonfm.player.fsm
 
+import net.afanasev.otonfm.player.data.StreamRoute
+
 /** How long after a play command the start of audio is still credited to it: covers reconnects. */
 private const val START_WINDOW_MS = 60_000L
 
@@ -13,12 +15,14 @@ private const val STOP_WINDOW_MS = 5_000L
  * @param startSource null when no command preceded the start
  * @param endSource null when no command preceded a [ListenEnd.Stopped] end (the system stopped
  * it), and always null for other ends
+ * @param route the last one that played audio
  */
 internal data class ListenSession(
     val durationMs: Long,
     val startSource: ControlSource?,
     val end: ListenEnd,
     val endSource: ControlSource?,
+    val route: StreamRoute,
 ) {
     // The reported values are spelled out, so renaming a constant doesn't change them.
 
@@ -42,6 +46,12 @@ internal data class ListenSession(
     val endSourceValue: String?
         get() = if (end == ListenEnd.Stopped) sourceValue(endSource) ?: "system" else null
 
+    val routeValue: String
+        get() = when (route) {
+            StreamRoute.DIRECT -> "direct"
+            StreamRoute.RELAY -> "relay"
+        }
+
     private fun sourceValue(source: ControlSource?): String? = when (source) {
         ControlSource.IN_APP -> "in_app"
         ControlSource.ANDROID_AUTO -> "android_auto"
@@ -64,6 +74,7 @@ internal class ListenSessionTracker(
 ) {
     private var startedAt: Long? = null
     private var startSource: ControlSource? = null
+    private var route = StreamRoute.DIRECT
     private var lastCommand: ControlSource? = null
     private var lastCommandAt = 0L
 
@@ -72,7 +83,8 @@ internal class ListenSessionTracker(
         lastCommandAt = now()
     }
 
-    fun onStarted() {
+    fun onStarted(route: StreamRoute) {
+        this.route = route
         if (startedAt != null) return // back from buffering or a reconnect
         startedAt = now()
         startSource = takeCommand(START_WINDOW_MS)
@@ -82,7 +94,7 @@ internal class ListenSessionTracker(
         val start = startedAt ?: return // cancelled or failed before any audio
         startedAt = null
         val endSource = if (end == ListenEnd.Stopped) takeCommand(STOP_WINDOW_MS) else null
-        report(ListenSession(now() - start, startSource, end, endSource))
+        report(ListenSession(now() - start, startSource, end, endSource, route))
     }
 
     /** Each command is credited once, so a later stop by the system isn't put down to it. */

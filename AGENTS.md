@@ -19,6 +19,10 @@ OTON FM is the Android app for a live radio station, built with Jetpack Compose,
 ./gradlew :app:testDebugUnitTest --tests 'net.afanasev.otonfm.player.fsm.PlayerReducerTest'
 ./gradlew :app:testDebugUnitTest --tests '*PlayerReducerTest.starts Idle*'
 
+# Replace the radio.co stream in a debug build, to test falling back to the relay: /broken answers
+# 404, and https://10.255.255.1/listen hangs
+./gradlew :app:assembleDebug -PdebugStreamUrl=https://relay.oton.fm/broken
+
 # Log every player state transition to logcat under the RadioPlayer tag
 adb shell setprop log.tag.RadioPlayer DEBUG
 ```
@@ -61,6 +65,16 @@ PlayerViewModel, PlaybackService ──▶ RadioPlayer ──▶ reduce() ──
 - `PlayerButtonState` is a UI simplification of `Playback` and lives in `PlayButton.kt`. The FSM must not depend on it. Keep the mapping in `PlayerViewModel`, because its `StateFlow` drops equal values and prevents needless recomposition.
 - The stream's media item sets only the artist (the station name), never a title. Media3 gives media item metadata priority over stream metadata, so a fixed title would stop the track name from updating.
 
+### Relay
+
+`relay.oton.fm` relays the stream, `/status`, `/next`, and `images.radio.co` (as `/images/`) for listeners whose network blocks radio.co. The server is in the iOS repository.
+
+- `StreamRoute` says which one is in use. The reducer decides it; the stream, track data, and station images all follow `PlayerState.route`.
+- The test is whether audio plays, not which error came back: a block can look like a connection that hangs. No audio for 10 s on radio.co, or 15 s on the relay, moves to the other one. Going to the relay is immediate, going back waits 2 to 16 s, and 5 rounds end in an error.
+- The relay takes only 100 listeners, so it stays a fallback. `RelayMemory` starts from it for 6 hours on the same network connection, and starting from memory doesn't extend the 6 hours.
+- The address is the Remote Config parameter `relay_base_url`, with a default in `RelayConfig`. An empty value turns the relay off, and the reducer then retries radio.co alone.
+- `PlaybackService` must use `RadioPlayer.startUrl`, not `R.string.stream_url`, so starts by Android Auto use the relay too.
+
 ### Artwork
 
 - The screens pass `null` when there's no artwork. Coil's `fallback` and `error` images show the bundled `default_artwork` drawable, for both missing and failed artwork.
@@ -85,6 +99,7 @@ Event parameters must be stable codes:
 - Never log class names (`javaClass.simpleName`, `::class.simpleName`). Release builds obfuscate them.
 - Enum `name`s are fine, but renaming a constant changes the reported value. This applies to `ThemeMode` (`theme_select` and the `theme` user property) and `ErrorReason` (`playback_error`, `play_btn_click`).
 - `listen_session` is sent when listening ends, by `ListenSessionTracker`. The reducer marks entering Playing and leaving the active states; the tracker times the session and credits its start and stop to the controller that sent the command. `PlaybackService` reports controllers through `PlayerEvent.ControllerCommand`.
+- `listen_session` has `route` (`direct` or `relay`): where its last audio came from.
 - Chat reliability is read from `chat_message_send` and `chat_load` (both with `duration_ms`) against `chat_error`. Offline, Firestore waits instead of failing, so the send and the messages load each report a `*_timeout` chat error after 15 s. The messages listener includes metadata changes so the server's copy can be timed even when it matches the cache.
 - The `state` value of `play_btn_click` is spelled out in `AnalyticsEvent.PlayButtonClick.state`, matching earlier `toString()` values so reports stay continuous. Add a value there when adding a `Playback` state.
 

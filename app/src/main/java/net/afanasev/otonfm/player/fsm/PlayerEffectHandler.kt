@@ -8,6 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import net.afanasev.otonfm.common.log.Logger
 import net.afanasev.otonfm.player.data.MetadataRepository
+import net.afanasev.otonfm.player.data.StreamRoute
 
 /** Runs [PlayerEffect]s. Split out from [RadioPlayer] so tests can fake it. */
 internal interface PlayerEffects {
@@ -19,6 +20,7 @@ internal interface PlayerEffects {
 
 internal class PlayerEffectHandler(
     private val metadata: MetadataRepository,
+    private val rememberRoute: (StreamRoute) -> Unit,
     private val scope: CoroutineScope,
     private val send: (PlayerEvent) -> Unit,
 ) : PlayerEffects {
@@ -36,6 +38,7 @@ internal class PlayerEffectHandler(
                 startSource = session.startSourceValue,
                 endReason = session.endReasonValue,
                 endSource = session.endSourceValue,
+                route = session.routeValue,
             )
         },
     )
@@ -65,16 +68,20 @@ internal class PlayerEffectHandler(
             is PlayerEffect.FetchNextTrack -> {
                 nextTrackJob?.cancel()
                 nextTrackJob = scope.launch {
-                    send(PlayerEvent.NextTrackLoaded(effect.forTitle, metadata.fetchNextTrack()))
+                    val nextTitle = metadata.fetchNextTrack(effect.route)
+                    send(PlayerEvent.NextTrackLoaded(effect.forTitle, nextTitle))
                 }
             }
 
             is PlayerEffect.FetchArtwork -> {
                 artworkJob?.cancel()
                 artworkJob = scope.launch {
-                    send(PlayerEvent.ArtworkLoaded(effect.forTitle, metadata.fetchArtworkUri(effect.forTitle)))
+                    val artworkUri = metadata.fetchArtworkUri(effect.forTitle, effect.route)
+                    send(PlayerEvent.ArtworkLoaded(effect.forTitle, artworkUri))
                 }
             }
+
+            is PlayerEffect.RememberRoute -> rememberRoute(effect.route)
 
             is PlayerEffect.StartConnectTimeout -> {
                 timeoutJob?.cancel()
@@ -109,7 +116,7 @@ internal class PlayerEffectHandler(
                 }
                 is AnalyticsEvent.PlaybackError -> Logger.onPlaybackError(event.reason.name, event.cause)
                 is AnalyticsEvent.Command -> listenSessions.onCommand(event.source)
-                AnalyticsEvent.ListenStarted -> listenSessions.onStarted()
+                is AnalyticsEvent.ListenStarted -> listenSessions.onStarted(event.route)
                 is AnalyticsEvent.ListenEnded -> listenSessions.onEnded(event.end)
             }
         }

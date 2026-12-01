@@ -6,7 +6,8 @@ data class AdminStatusModel(
     var text: String = "",
     var type: String = TYPE_NORMAL,
     @JvmField var isActive: Boolean = false,
-    var updatedAt: Timestamp = Timestamp.now(),
+    /** Nullable so a document with an explicit null still maps. */
+    var updatedAt: Timestamp? = null,
 ) {
     val isUrgent: Boolean get() = type == TYPE_URGENT
 

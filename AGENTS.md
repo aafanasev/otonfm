@@ -68,7 +68,6 @@ Where radio.co is blocked, mainly in Russia, the stream and the track data come 
 - The fallback lives in the HTTP layer, not the state machine. `RelayFallbackDataSource` opens the stream and `MetadataRepository` makes its requests through `RelayFallback`. Each tries the address that answered last, and the other one right away if that fails.
 - A stream open that hangs past the player's connect timeout counts as failed, so the player's next attempt goes to the other address.
 - The relay answers with radio.co's JSON and serves `images.radio.co` artwork under `/images/`.
-- To try it, build with `./gradlew :app:installDebug -PdebugStreamUrl=https://10.255.255.1/listen`. That replaces radio.co's stream with an address that never answers.
 
 ### Artwork
 

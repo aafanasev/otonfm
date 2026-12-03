@@ -18,7 +18,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
-import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -248,13 +247,8 @@ class PlaybackService : MediaLibraryService() {
     }
 
     @OptIn(UnstableApi::class) // The data source API is still marked unstable.
-    private fun streamDataSource(): DataSource.Factory {
-        val http = DefaultHttpDataSource.Factory().setUserAgent(USER_AGENT)
-        val stream = RelayFallbackDataSource.Factory(http, streamFallback)
-        // Debug builds can replace radio.co with an address that fails, to try the relay.
-        val debugUrl = BuildConfig.DEBUG_STREAM_URL.ifEmpty { return stream }
-        return ResolvingDataSource.Factory(stream) { it.withUri(debugUrl.toUri()) }
-    }
+    private fun streamDataSource(): DataSource.Factory =
+        RelayFallbackDataSource.Factory(DefaultHttpDataSource.Factory().setUserAgent(USER_AGENT), streamFallback)
 
     private fun stationItem(): MediaItem =
         stationMediaItem(getString(R.string.stream_url), getString(R.string.app_name))

@@ -18,17 +18,10 @@ android {
         versionCode = 16
         versionName = "2.0.0"
 
-        buildConfigField("String", "DEBUG_STREAM_URL", "\"\"")
-
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
-        debug {
-            // -PdebugStreamUrl=... replaces radio.co's stream, to try falling back to the relay.
-            val streamUrl = providers.gradleProperty("debugStreamUrl").getOrElse("")
-            buildConfigField("String", "DEBUG_STREAM_URL", "\"$streamUrl\"")
-        }
         release {
             isDebuggable = false
             isMinifyEnabled = true

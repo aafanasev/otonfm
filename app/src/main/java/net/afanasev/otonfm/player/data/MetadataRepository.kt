@@ -73,7 +73,7 @@ class MetadataRepository(
         return try {
             fallback.request(::canFallBack) { relay ->
                 val status: StatusModel = httpClient.get(url("status", relay)).body()
-                if (relay) status.copy(currentTrack = status.currentTrack.withRelayArtwork()) else status
+                if (relay) withRelayArtwork(status) else status
             }
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
@@ -101,11 +101,12 @@ class MetadataRepository(
     private fun canFallBack(e: Exception): Boolean = e !is CancellationException
 
     /** The relay passes radio.co's addresses through unchanged, and serves images.radio.co itself. */
-    private fun TrackModel.withRelayArtwork(): TrackModel = copy(
-        artworkUri = artworkUri?.let {
-            if (it.startsWith(RADIO_CO_IMAGES)) "$RELAY_BASE_URL/images/${it.removePrefix(RADIO_CO_IMAGES)}" else it
-        },
-    )
+    private fun withRelayArtwork(status: StatusModel): StatusModel {
+        val artworkUri = status.currentTrack.artworkUri
+        if (artworkUri == null || !artworkUri.startsWith(RADIO_CO_IMAGES)) return status
+        val relayUri = "$RELAY_BASE_URL/images/${artworkUri.removePrefix(RADIO_CO_IMAGES)}"
+        return status.copy(currentTrack = status.currentTrack.copy(artworkUri = relayUri))
+    }
 }
 
 /**

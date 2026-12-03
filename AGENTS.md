@@ -61,6 +61,15 @@ PlayerViewModel, PlaybackService ──▶ RadioPlayer ──▶ reduce() ──
 - `PlayerButtonState` is a UI simplification of `Playback` and lives in `PlayButton.kt`. The FSM must not depend on it. Keep the mapping in `PlayerViewModel`, because its `StateFlow` drops equal values and prevents needless recomposition.
 - The stream's media item sets only the artist (the station name), never a title. Media3 gives media item metadata priority over stream metadata, so a fixed title would stop the track name from updating.
 
+### Relay
+
+Where radio.co is blocked, mainly in Russia, the stream and the track data come from our relay instead. Its address is hardcoded in `player/data/RelayFallback.kt`.
+
+- The fallback lives in the HTTP layer, not the state machine. `RelayFallbackDataSource` opens the stream and `MetadataRepository` makes its requests through `RelayFallback`. Each tries the address that answered last, and the other one right away if that fails.
+- A stream open that hangs past the player's connect timeout counts as failed, so the player's next attempt goes to the other address.
+- The relay answers with radio.co's JSON and serves `images.radio.co` artwork under `/images/`.
+- To try it, build with `./gradlew :app:installDebug -PdebugStreamUrl=https://10.255.255.1/listen`. That replaces radio.co's stream with an address that never answers.
+
 ### Artwork
 
 - The screens pass `null` when there's no artwork. Coil's `fallback` and `error` images show the bundled `default_artwork` drawable, for both missing and failed artwork.

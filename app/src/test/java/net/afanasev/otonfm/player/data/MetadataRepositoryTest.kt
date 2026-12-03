@@ -135,6 +135,40 @@ class MetadataRepositoryTest {
     }
 
     @Test
+    fun `falls back to the relay when radio co fails, and stays on it`() = runTest {
+        val hosts = mutableListOf<String>()
+        val engine = MockEngine { request ->
+            hosts += request.url.host
+            if (request.url.host == "public.radio.co") throw java.net.UnknownHostException("public.radio.co")
+            assertEquals("/next", request.url.encodedPath)
+            assertEquals(USER_AGENT, request.headers[HttpHeaders.UserAgent])
+            respond(content = """{"next_track":{"title":"Upcoming Song"}}""", headers = jsonHeaders())
+        }
+        val reports = Reports()
+        val repository = repositoryOf(engine, reports)
+
+        assertEquals("Upcoming Song", repository.fetchNextTrack())
+        assertEquals("Upcoming Song", repository.fetchNextTrack())
+        assertEquals(listOf("public.radio.co", "relay.oton.fm", "relay.oton.fm"), hosts)
+        assertEquals(emptyList<Pair<String, String>>(), reports.metadataErrors)
+    }
+
+    @Test
+    fun `artwork from the relay loads through the relay`() = runTest {
+        val engine = MockEngine { request ->
+            if (request.url.host == "public.radio.co") throw java.net.SocketTimeoutException("timed out")
+            respond(
+                content = """{"current_track":{"title":"Now Playing","artwork_url_large":"https://images.radio.co/station_logos/a.jpg"}}""",
+                headers = jsonHeaders(),
+            )
+        }
+
+        val artwork = repositoryOf(engine).fetchArtworkUri("Now Playing")
+
+        assertEquals("https://relay.oton.fm/images/station_logos/a.jpg", artwork)
+    }
+
+    @Test
     fun `cancelled fetchArtworkUri reports nothing`() = runTest {
         val started = CompletableDeferred<Unit>()
         val engine = MockEngine {

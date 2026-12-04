@@ -19,7 +19,8 @@ internal const val USER_AGENT = "OtonFM-Android/${BuildConfig.VERSION_NAME}"
  * since concurrent requests would each see the other's mark.
  *
  * @param relayBaseUrl the relay's address, or empty when it's off. Read for each request.
- * @param relayFirst whether to start with the relay. Read for each request.
+ * @param relayFirst whether to start with the relay. Read for each request until an address has
+ * answered or failed, so a change usually applies from the next app start.
  */
 internal class RelayFallback(
     @PublishedApi internal val relayBaseUrl: () -> String,

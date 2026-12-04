@@ -6,14 +6,32 @@ import com.google.firebase.remoteconfig.FirebaseRemoteConfigClientException
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigException.Code
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigFetchThrottledException
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigServerException
+import kotlinx.serialization.SerializationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import java.io.IOException
 import org.junit.Test
 
 class RemoteConfigTest {
+
+    @Test
+    fun `parses a JSON array of strings`() {
+        assertEquals(listOf("мразь", "ёбан"), parseStringList("""["мразь", "ёбан"]"""))
+    }
+
+    @Test
+    fun `an unset parameter is an empty list`() {
+        assertEquals(emptyList<String>(), parseStringList(""))
+    }
+
+    @Test
+    fun `fails on anything else`() {
+        assertThrows(SerializationException::class.java) { parseStringList("мразь, ёбан") }
+        assertThrows(SerializationException::class.java) { parseStringList("""{"words": []}""") }
+    }
 
     @Test
     fun `being offline or throttled is routine`() {

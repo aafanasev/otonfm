@@ -16,6 +16,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 private const val STATION_ID = "sTest123"
+private const val RELAY = "https://relay.test"
 
 private class Reports {
     /** source to type */
@@ -23,12 +24,20 @@ private class Reports {
     val artworkMismatches = mutableListOf<Int>()
 }
 
-private fun repositoryOf(engine: MockEngine, reports: Reports = Reports()) = MetadataRepository(
+/** With the relay off by default, as everywhere but Russia. */
+private fun repositoryOf(
+    engine: MockEngine,
+    reports: Reports = Reports(),
+    relayBaseUrl: String = "",
+    relayFirst: Boolean = false,
+) = MetadataRepository(
     stationId = STATION_ID,
     stationName = "Test FM",
     onFetchError = { source, type, _ -> reports.metadataErrors += source to type },
     onArtworkMismatch = { attempt, _, _ -> reports.artworkMismatches += attempt },
     httpClient = metadataHttpClient(engine),
+    relayBaseUrl = { relayBaseUrl },
+    relayFirst = { relayFirst },
 )
 
 private fun jsonHeaders() = headersOf(HttpHeaders.ContentType, "application/json")
@@ -145,12 +154,38 @@ class MetadataRepositoryTest {
             respond(content = """{"next_track":{"title":"Upcoming Song"}}""", headers = jsonHeaders())
         }
         val reports = Reports()
-        val repository = repositoryOf(engine, reports)
+        val repository = repositoryOf(engine, reports, relayBaseUrl = RELAY)
 
         assertEquals("Upcoming Song", repository.fetchNextTrack())
         assertEquals("Upcoming Song", repository.fetchNextTrack())
-        assertEquals(listOf("public.radio.co", "relay.oton.fm", "relay.oton.fm"), hosts)
+        assertEquals(listOf("public.radio.co", "relay.test", "relay.test"), hosts)
         assertEquals(emptyList<Pair<String, String>>(), reports.metadataErrors)
+    }
+
+    @Test
+    fun `with the relay off, doesn't fall back`() = runTest {
+        val hosts = mutableListOf<String>()
+        val engine = MockEngine { request ->
+            hosts += request.url.host
+            throw java.net.UnknownHostException(request.url.host)
+        }
+        val reports = Reports()
+
+        assertNull(repositoryOf(engine, reports).fetchNextTrack())
+        assertEquals(listOf("public.radio.co"), hosts)
+        assertEquals(listOf("next_track" to "network"), reports.metadataErrors)
+    }
+
+    @Test
+    fun `with relayFirst, starts on the relay`() = runTest {
+        val hosts = mutableListOf<String>()
+        val engine = MockEngine { request ->
+            hosts += request.url.host
+            respond(content = """{"next_track":{"title":"Upcoming Song"}}""", headers = jsonHeaders())
+        }
+
+        assertEquals("Upcoming Song", repositoryOf(engine, relayBaseUrl = RELAY, relayFirst = true).fetchNextTrack())
+        assertEquals(listOf("relay.test"), hosts)
     }
 
     @Test
@@ -163,9 +198,9 @@ class MetadataRepositoryTest {
             )
         }
 
-        val artwork = repositoryOf(engine).fetchArtworkUri("Now Playing")
+        val artwork = repositoryOf(engine, relayBaseUrl = RELAY).fetchArtworkUri("Now Playing")
 
-        assertEquals("https://relay.oton.fm/images/station_logos/a.jpg", artwork)
+        assertEquals("$RELAY/images/station_logos/a.jpg", artwork)
     }
 
     @Test

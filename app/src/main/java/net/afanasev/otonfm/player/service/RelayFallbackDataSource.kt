@@ -7,7 +7,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
-import net.afanasev.otonfm.player.data.RELAY_STREAM_URL
 import net.afanasev.otonfm.player.data.RelayFallback
 import java.io.IOException
 
@@ -16,6 +15,8 @@ import java.io.IOException
  * off after about 16 KB.
  */
 private const val MIN_WORKING_BYTES = 256 * 1024L
+
+private const val RELAY_STREAM_PATH = "/listen"
 
 /**
  * Opens the stream from radio.co or, when that fails, from the relay. See [RelayFallback] for
@@ -34,11 +35,12 @@ internal class RelayFallbackDataSource(
     private var bytesRead = 0L
 
     override fun open(dataSpec: DataSpec): Long =
-        fallback.request(canFallBack = { it is HttpDataSource.HttpDataSourceException }) { relay ->
+        fallback.request(canFallBack = { it is HttpDataSource.HttpDataSourceException }) { relayBaseUrl ->
             // Clears a failed first attempt: a data source must be closed before it opens again.
             upstream.close()
-            upstream.open(if (relay) dataSpec.withUri(RELAY_STREAM_URL.toUri()) else dataSpec).also {
-                openedRelay = relay
+            val spec = if (relayBaseUrl == null) dataSpec else dataSpec.withUri("$relayBaseUrl$RELAY_STREAM_PATH".toUri())
+            upstream.open(spec).also {
+                openedRelay = relayBaseUrl != null
                 bytesRead = 0
             }
         }

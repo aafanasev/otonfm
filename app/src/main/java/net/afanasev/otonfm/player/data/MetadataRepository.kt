@@ -20,6 +20,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import net.afanasev.otonfm.common.config.RemoteConfig
 import java.io.IOException
 import java.net.SocketTimeoutException
 
@@ -33,8 +34,8 @@ private const val RADIO_CO_IMAGES = "https://images.radio.co/"
  * [radio.co](https://radio.co) public status API. Fetch failures are reported through the
  * callbacks and returned as null.
  *
- * Requests fall back to the relay like the stream, but separately from it (see [RelayFallback]).
- * The relay answers with the same JSON.
+ * Requests use the relay like the stream, but separately from it (see [RelayFallback]). The
+ * relay answers with the same JSON.
  *
  * [onFetchError] gets a stable failure category for analytics (see [failureType]) as well as
  * the throwable.
@@ -45,10 +46,12 @@ class MetadataRepository(
     private val onFetchError: (source: String, type: String, throwable: Throwable) -> Unit,
     private val onArtworkMismatch: (attempt: Int, maxAttempts: Int, retryDelayMs: Long) -> Unit,
     private val httpClient: HttpClient = metadataHttpClient(Android.create()),
+    relayBaseUrl: () -> String = { RemoteConfig.relayBaseUrl.value },
+    relayFirst: () -> Boolean = { RemoteConfig.relayFirst.value },
 ) {
 
     private val radioCoBaseUrl = "https://public.radio.co/stations/$stationId"
-    private val fallback = RelayFallback()
+    private val fallback = RelayFallback(relayBaseUrl, relayFirst)
 
     /**
      * Returns the artwork for [expectedTitle], or null if unavailable or mismatched. A failed
@@ -71,9 +74,9 @@ class MetadataRepository(
 
     private suspend fun loadStatus(): StatusModel? {
         return try {
-            fallback.request(::canFallBack) { relay ->
-                val status: StatusModel = httpClient.get(url("status", relay)).body()
-                if (relay) withRelayArtwork(status) else status
+            fallback.request(::canFallBack) { relayBaseUrl ->
+                val status: StatusModel = httpClient.get(url("status", relayBaseUrl)).body()
+                if (relayBaseUrl == null) status else withRelayArtwork(status, relayBaseUrl)
             }
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
@@ -85,8 +88,8 @@ class MetadataRepository(
     /** Returns the title of the next scheduled track, or null if unknown. */
     suspend fun fetchNextTrack(): String? {
         return try {
-            fallback.request(::canFallBack) { relay ->
-                httpClient.get(url("next", relay)).body<NextTrackModel>().nextTrack.title
+            fallback.request(::canFallBack) { relayBaseUrl ->
+                httpClient.get(url("next", relayBaseUrl)).body<NextTrackModel>().nextTrack.title
             }
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
@@ -95,16 +98,17 @@ class MetadataRepository(
         }
     }
 
-    private fun url(path: String, relay: Boolean): String =
-        "${if (relay) RELAY_BASE_URL else radioCoBaseUrl}/$path?v=${System.currentTimeMillis()}"
+    /** @param relayBaseUrl the relay's address, or null for radio.co */
+    private fun url(path: String, relayBaseUrl: String?): String =
+        "${relayBaseUrl ?: radioCoBaseUrl}/$path?v=${System.currentTimeMillis()}"
 
     private fun canFallBack(e: Exception): Boolean = e !is CancellationException
 
     /** The relay passes radio.co's addresses through unchanged, and serves images.radio.co itself. */
-    private fun withRelayArtwork(status: StatusModel): StatusModel {
+    private fun withRelayArtwork(status: StatusModel, relayBaseUrl: String): StatusModel {
         val artworkUri = status.currentTrack.artworkUri
         if (artworkUri == null || !artworkUri.startsWith(RADIO_CO_IMAGES)) return status
-        val relayUri = "$RELAY_BASE_URL/images/${artworkUri.removePrefix(RADIO_CO_IMAGES)}"
+        val relayUri = "$relayBaseUrl/images/${artworkUri.removePrefix(RADIO_CO_IMAGES)}"
         return status.copy(currentTrack = status.currentTrack.copy(artworkUri = relayUri))
     }
 }

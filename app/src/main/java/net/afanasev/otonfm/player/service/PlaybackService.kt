@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import net.afanasev.otonfm.BuildConfig
 import net.afanasev.otonfm.R
+import net.afanasev.otonfm.common.config.RemoteConfig
 import net.afanasev.otonfm.player.data.RelayFallback
 import net.afanasev.otonfm.player.data.USER_AGENT
 import net.afanasev.otonfm.player.fsm.ControlSource
@@ -48,7 +49,11 @@ import net.afanasev.otonfm.player.fsm.stationMediaItem
 private const val ROOT_ID = "root"
 
 /** Outlives the service, so the next play starts with whichever address worked last. */
-private val streamFallback = RelayFallback(untilAnswered = true)
+private val streamFallback = RelayFallback(
+    relayBaseUrl = { RemoteConfig.relayBaseUrl.value },
+    relayFirst = { RemoteConfig.relayFirst.value },
+    untilAnswered = true,
+)
 
 /**
  * Controller commands that start or stop listening, credited in listening-session analytics.

@@ -31,7 +31,7 @@ class RelayFallbackDataSourceTest {
     @Test
     fun `passes on the response headers, so the player strips the stream's track titles`() {
         val headers = mapOf("icy-metaint" to listOf("16000"))
-        val dataSource = RelayFallbackDataSource(HeadersOnlyDataSource(headers), RelayFallback())
+        val dataSource = RelayFallbackDataSource(HeadersOnlyDataSource(headers), RelayFallback({ "" }, { false }))
 
         assertEquals(headers, dataSource.responseHeaders)
     }

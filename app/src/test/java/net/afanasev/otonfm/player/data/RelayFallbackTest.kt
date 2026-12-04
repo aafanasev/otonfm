@@ -7,14 +7,14 @@ import org.junit.Test
 import java.io.IOException
 
 private const val RADIO_CO = "radio.co"
-private const val RELAY = "relay"
+private const val RELAY = "https://relay.test"
 
 /** Answers from each address that isn't down, and records the addresses it was asked. */
 private class Servers(var down: Set<String> = emptySet()) {
     val asked = mutableListOf<String>()
 
-    fun get(relay: Boolean): String {
-        val address = if (relay) RELAY else RADIO_CO
+    fun get(relayBaseUrl: String?): String {
+        val address = relayBaseUrl ?: RADIO_CO
         asked += address
         if (address in down) throw IOException("$address is down")
         return address
@@ -22,7 +22,10 @@ private class Servers(var down: Set<String> = emptySet()) {
 }
 
 private fun RelayFallback.get(servers: Servers): String =
-    request(canFallBack = { it is IOException }) { relay -> servers.get(relay) }
+    request(canFallBack = { it is IOException }) { relayBaseUrl -> servers.get(relayBaseUrl) }
+
+private fun fallback(relayFirst: Boolean = false, untilAnswered: Boolean = false) =
+    RelayFallback(relayBaseUrl = { RELAY }, relayFirst = { relayFirst }, untilAnswered = untilAnswered)
 
 class RelayFallbackTest {
 
@@ -30,14 +33,46 @@ class RelayFallbackTest {
     fun `starts with radio co`() {
         val servers = Servers()
 
-        assertEquals(RADIO_CO, RelayFallback().get(servers))
+        assertEquals(RADIO_CO, fallback().get(servers))
         assertEquals(listOf(RADIO_CO), servers.asked)
+    }
+
+    @Test
+    fun `with relayFirst, starts with the relay`() {
+        val servers = Servers()
+
+        assertEquals(RELAY, fallback(relayFirst = true).get(servers))
+        assertEquals(listOf(RELAY), servers.asked)
+    }
+
+    @Test
+    fun `with the relay off, asks only radio co`() {
+        val servers = Servers(down = setOf(RADIO_CO))
+        val fallback = RelayFallback(relayBaseUrl = { "" }, relayFirst = { true })
+
+        val error = assertThrows(IOException::class.java) { fallback.get(servers) }
+
+        assertEquals("$RADIO_CO is down", error.message)
+        assertEquals(listOf(RADIO_CO), servers.asked)
+    }
+
+    @Test
+    fun `turning the relay off applies to the next request`() {
+        val servers = Servers(down = setOf(RADIO_CO))
+        var relayBaseUrl = RELAY
+        val fallback = RelayFallback(relayBaseUrl = { relayBaseUrl }, relayFirst = { false })
+        fallback.get(servers)
+
+        relayBaseUrl = ""
+
+        assertThrows(IOException::class.java) { fallback.get(servers) }
+        assertEquals(listOf(RADIO_CO, RELAY, RADIO_CO), servers.asked)
     }
 
     @Test
     fun `falls back to the relay at once and stays on it`() {
         val servers = Servers(down = setOf(RADIO_CO))
-        val fallback = RelayFallback()
+        val fallback = fallback()
 
         assertEquals(RELAY, fallback.get(servers))
         assertEquals(RELAY, fallback.get(servers))
@@ -45,9 +80,19 @@ class RelayFallbackTest {
     }
 
     @Test
+    fun `with relayFirst, falls back to radio co at once and stays on it`() {
+        val servers = Servers(down = setOf(RELAY))
+        val fallback = fallback(relayFirst = true)
+
+        assertEquals(RADIO_CO, fallback.get(servers))
+        assertEquals(RADIO_CO, fallback.get(servers))
+        assertEquals(listOf(RELAY, RADIO_CO, RADIO_CO), servers.asked)
+    }
+
+    @Test
     fun `returns to radio co when the relay fails`() {
         val servers = Servers(down = setOf(RADIO_CO))
-        val fallback = RelayFallback()
+        val fallback = fallback()
         fallback.get(servers)
         servers.down = setOf(RELAY)
         servers.asked.clear()
@@ -60,7 +105,7 @@ class RelayFallbackTest {
     @Test
     fun `when both fail, throws the last failure and starts the next request with the other`() {
         val servers = Servers(down = setOf(RADIO_CO, RELAY))
-        val fallback = RelayFallback()
+        val fallback = fallback()
 
         val error = assertThrows(IOException::class.java) { fallback.get(servers) }
         assertEquals("$RELAY is down", error.message)
@@ -73,7 +118,7 @@ class RelayFallbackTest {
     @Test
     fun `after an answer fails, the next request starts with the other address`() {
         val servers = Servers()
-        val fallback = RelayFallback()
+        val fallback = fallback()
         fallback.get(servers)
 
         fallback.failed(relay = false)
@@ -84,7 +129,7 @@ class RelayFallbackTest {
 
     @Test
     fun `an error it can't fall back on is thrown at once and changes nothing`() {
-        val fallback = RelayFallback(untilAnswered = true)
+        val fallback = fallback(relayFirst = true, untilAnswered = true)
         val cancelled = IllegalStateException("cancelled")
         val servers = Servers()
 
@@ -93,13 +138,13 @@ class RelayFallbackTest {
         }
 
         assertSame(cancelled, error)
-        assertEquals(RADIO_CO, fallback.get(servers))
-        assertEquals(listOf(RADIO_CO), servers.asked)
+        assertEquals(RELAY, fallback.get(servers))
+        assertEquals(listOf(RELAY), servers.asked)
     }
 
     @Test
     fun `with untilAnswered, a request made while another hangs starts with the other address`() {
-        val fallback = RelayFallback(untilAnswered = true)
+        val fallback = fallback(untilAnswered = true)
         val servers = Servers()
 
         // The outer request stands for one the player abandoned; it hasn't answered yet.
@@ -110,7 +155,7 @@ class RelayFallbackTest {
 
     @Test
     fun `without untilAnswered, a request made while another runs starts where the last answer was`() {
-        val fallback = RelayFallback()
+        val fallback = fallback()
         val servers = Servers()
 
         val next = fallback.request(canFallBack = { false }) { fallback.get(servers) }

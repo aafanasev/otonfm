@@ -11,6 +11,9 @@ import com.google.firebase.remoteconfig.FirebaseRemoteConfigFetchThrottledExcept
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigServerException
 import com.google.firebase.remoteconfig.remoteConfig
 import com.google.firebase.remoteconfig.remoteConfigSettings
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import net.afanasev.otonfm.BuildConfig
 import net.afanasev.otonfm.common.log.Logger
 import java.io.IOException
@@ -19,6 +22,9 @@ private const val TAG = "RemoteConfig"
 
 /** Release builds fetch from the server at most this often. Debug builds fetch on every start. */
 private const val FETCH_INTERVAL_SEC = 6 * 60 * 60L
+
+private const val RELAY_BASE_URL = "relay_base_url"
+private const val RELAY_FIRST = "relay_first"
 
 /**
  * The app's Firebase Remote Config parameters. This is the only place that fetches and
@@ -32,6 +38,18 @@ object RemoteConfig {
 
     // Read on each use: a static field holding it would hold its Context, which lint flags.
     private val remoteConfig get() = Firebase.remoteConfig
+
+    private val _relayBaseUrl = MutableStateFlow("")
+    private val _relayFirst = MutableStateFlow(false)
+
+    /**
+     * The address of our relay for radio.co, without a trailing slash. The console sets it only
+     * for Russia, where radio.co is blocked. Empty, the default, turns the relay off.
+     */
+    val relayBaseUrl: StateFlow<String> = _relayBaseUrl.asStateFlow()
+
+    /** Whether the stream and track data start on the relay rather than radio.co. */
+    val relayFirst: StateFlow<Boolean> = _relayFirst.asStateFlow()
 
     /** `OtonFmApplication` calls it, so it runs once on every process start. */
     fun start() {
@@ -74,7 +92,8 @@ object RemoteConfig {
 
     /** Updates every parameter's value from the active config. */
     private fun publish() {
-        // No parameters yet.
+        _relayBaseUrl.value = remoteConfig.getString(RELAY_BASE_URL).trim().removeSuffix("/")
+        _relayFirst.value = remoteConfig.getBoolean(RELAY_FIRST)
     }
 
     /**

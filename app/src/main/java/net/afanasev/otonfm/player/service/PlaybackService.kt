@@ -15,7 +15,11 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
@@ -32,6 +36,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import net.afanasev.otonfm.BuildConfig
 import net.afanasev.otonfm.R
+import net.afanasev.otonfm.common.config.RemoteConfig
+import net.afanasev.otonfm.player.data.RelayFallback
+import net.afanasev.otonfm.player.data.USER_AGENT
 import net.afanasev.otonfm.player.fsm.ControlSource
 import net.afanasev.otonfm.player.fsm.Playback
 import net.afanasev.otonfm.player.fsm.PlayerEvent
@@ -40,6 +47,13 @@ import net.afanasev.otonfm.player.fsm.STATION_MEDIA_ID
 import net.afanasev.otonfm.player.fsm.stationMediaItem
 
 private const val ROOT_ID = "root"
+
+/** Outlives the service, so the next play starts with whichever address worked last. */
+private val streamFallback = RelayFallback(
+    relayBaseUrl = { RemoteConfig.relayBaseUrl.value },
+    relayFirst = { RemoteConfig.relayFirst.value },
+    untilAnswered = true,
+)
 
 /**
  * Controller commands that start or stop listening, credited in listening-session analytics.
@@ -199,8 +213,10 @@ class PlaybackService : MediaLibraryService() {
         super.onDestroy()
     }
 
+    @OptIn(UnstableApi::class) // The data source API is still marked unstable.
     private fun initMediaSession() {
         val player = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, streamDataSource())))
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -234,6 +250,10 @@ class PlaybackService : MediaLibraryService() {
             .setSessionActivity(sessionActivity)
             .build()
     }
+
+    @OptIn(UnstableApi::class) // The data source API is still marked unstable.
+    private fun streamDataSource(): DataSource.Factory =
+        RelayFallbackDataSource.Factory(DefaultHttpDataSource.Factory().setUserAgent(USER_AGENT), streamFallback)
 
     private fun stationItem(): MediaItem =
         stationMediaItem(getString(R.string.stream_url), getString(R.string.app_name))

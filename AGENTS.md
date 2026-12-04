@@ -61,6 +61,17 @@ PlayerViewModel, PlaybackService ──▶ RadioPlayer ──▶ reduce() ──
 - `PlayerButtonState` is a UI simplification of `Playback` and lives in `PlayButton.kt`. The FSM must not depend on it. Keep the mapping in `PlayerViewModel`, because its `StateFlow` drops equal values and prevents needless recomposition.
 - The stream's media item sets only the artist (the station name), never a title. Media3 gives media item metadata priority over stream metadata, so a fixed title would stop the track name from updating.
 
+### Relay
+
+Radio.co is blocked in Russia, so there the stream and the track data can come from our relay, which passes radio.co through. Two Remote Config parameters control it, set only under a "Country/Region is in Russia" condition:
+
+- `relay_base_url` is the relay's address. Empty, the default, turns the relay off, and requests go to radio.co alone. Listeners outside Russia must never use the relay, even as a fallback, so the address isn't in the code.
+- `relay_first` makes requests start on the relay instead of radio.co. It's false by default.
+- The fallback lives in the HTTP layer, not the state machine. `RelayFallbackDataSource` opens the stream and `MetadataRepository` makes its requests through `RelayFallback`. Each tries the address that answered last, at first the one `relay_first` picks, and the other one right away if that fails.
+- A stream open that hangs past the player's connect timeout counts as failed, so the player's next attempt goes to the other address.
+- A stream that breaks off within its first 256 KB also counts as failed. Blocking in Russia lets the connection open, then cuts it off after about 16 KB.
+- The relay answers with radio.co's JSON and serves `images.radio.co` artwork under `/images/`.
+
 ### Artwork
 
 - The screens pass `null` when there's no artwork. Coil's `fallback` and `error` images show the bundled `default_artwork` drawable, for both missing and failed artwork.

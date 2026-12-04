@@ -43,6 +43,10 @@ internal class RelayFallbackDataSource(
             }
         }
 
+    // A default method in DataSource, so `by upstream` doesn't forward it. Without it the player
+    // doesn't see icy-metaint, and leaves the stream's track titles in the audio.
+    override fun getResponseHeaders(): Map<String, List<String>> = upstream.responseHeaders
+
     override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
         val read = try {
             upstream.read(buffer, offset, length)

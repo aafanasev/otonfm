@@ -11,18 +11,14 @@ import com.google.firebase.remoteconfig.FirebaseRemoteConfigFetchThrottledExcept
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigServerException
 import com.google.firebase.remoteconfig.remoteConfig
 import com.google.firebase.remoteconfig.remoteConfigSettings
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import net.afanasev.otonfm.BuildConfig
 import net.afanasev.otonfm.common.log.Logger
 import java.io.IOException
-import java.util.concurrent.atomic.AtomicBoolean
 
 private const val TAG = "RemoteConfig"
+
+/** Release builds fetch from the server at most this often. Debug builds fetch on every start. */
+private const val FETCH_INTERVAL_SEC = 6 * 60 * 60L
 
 /**
  * The app's Firebase Remote Config parameters. This is the only place that fetches and
@@ -36,34 +32,24 @@ object RemoteConfig {
 
     // Read on each use: a static field holding it would hold its Context, which lint flags.
     private val remoteConfig get() = Firebase.remoteConfig
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val started = AtomicBoolean(false)
 
-    /**
-     * Starts loading the values and listening for changes. `OtonFmApplication` calls it, so it
-     * runs on every process start; later calls do nothing.
-     */
+    /** `OtonFmApplication` calls it, so it runs once on every process start. */
     fun start() {
-        if (!started.compareAndSet(false, true)) return
-        scope.launch { load() }
-        listenForUpdates()
-    }
-
-    private suspend fun load() {
         // Before they load, reading the saved values blocks the thread.
-        if (attempt("load") { remoteConfig.ensureInitialized().await() } != null) {
-            publish()
-        }
+        remoteConfig.ensureInitialized()
+            .addOnSuccessListener { publish() }
+            .addOnFailureListener { report("load", it) }
 
-        val activated = attempt("fetch") {
-            if (BuildConfig.DEBUG) {
-                // Don't wait out the default 12 hours between fetches while testing.
-                val settings = remoteConfigSettings { minimumFetchIntervalInSeconds = 0 }
-                remoteConfig.setConfigSettingsAsync(settings).await()
-            }
-            remoteConfig.fetchAndActivate().await()
+        // A fetch reads the interval when it starts, so it waits for the setting to be saved.
+        val settings = remoteConfigSettings {
+            minimumFetchIntervalInSeconds = if (BuildConfig.DEBUG) 0 else FETCH_INTERVAL_SEC
         }
-        if (activated == true) publish()
+        remoteConfig.setConfigSettingsAsync(settings)
+            .onSuccessTask { remoteConfig.fetchAndActivate() }
+            .addOnSuccessListener { activated -> if (activated) publish() }
+            .addOnFailureListener { report("fetch", it) }
+
+        listenForUpdates()
     }
 
     /**
@@ -75,9 +61,9 @@ object RemoteConfig {
     private fun listenForUpdates() {
         remoteConfig.addOnConfigUpdateListener(object : ConfigUpdateListener {
             override fun onUpdate(configUpdate: ConfigUpdate) {
-                scope.launch {
-                    if (attempt("activate") { remoteConfig.activate().await() } != null) publish()
-                }
+                remoteConfig.activate()
+                    .addOnSuccessListener { publish() }
+                    .addOnFailureListener { report("activate", it) }
             }
 
             override fun onError(error: FirebaseRemoteConfigException) {
@@ -92,19 +78,11 @@ object RemoteConfig {
     }
 
     /**
-     * Runs [block], and returns null if it fails. A failure that needs a fix is reported; one
-     * that is routine, such as being offline, goes only to logcat.
+     * Reports a failure that needs a fix. One that is routine, such as being offline, goes only
+     * to logcat.
      *
-     * @param step a stable code for analytics: load, fetch or activate
+     * @param step a stable code for analytics: load, fetch, activate or listen
      */
-    private suspend fun <T> attempt(step: String, block: suspend () -> T): T? = try {
-        block()
-    } catch (e: Exception) {
-        if (e is CancellationException) throw e
-        report(step, e)
-        null
-    }
-
     private fun report(step: String, e: Exception) {
         if (isRoutineFailure(e)) {
             Log.w(TAG, "Cannot $step", e)

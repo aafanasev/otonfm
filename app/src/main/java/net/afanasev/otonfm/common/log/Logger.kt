@@ -169,6 +169,26 @@ object Logger {
 
     //endregion
 
+    //region Remote Config
+
+    /**
+     * Remote Config failed for a reason other than being offline or throttled.
+     *
+     * @param step load (the values saved on the device), fetch, activate, or listen (for
+     * changes while the app runs)
+     * @param code such as http_403, installations_BAD_CONFIG or CONFIG_UPDATE_UNAVAILABLE, or
+     * null when there is none
+     */
+    fun onRemoteConfigError(step: String, code: String?, error: Throwable) {
+        Log.e(TAG, "Remote config $step failed", error)
+        analytics.logEvent("remote_config_error", Bundle().apply {
+            putString("step", step)
+            code?.let { putString("code", it) }
+        })
+    }
+
+    //endregion
+
     /** A stable code for Firebase and Credential Manager errors, or null for anything else. */
     private fun errorCode(error: Throwable): String? = when (error) {
         is FirebaseFirestoreException -> error.code.name

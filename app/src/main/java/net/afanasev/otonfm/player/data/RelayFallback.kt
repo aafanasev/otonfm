@@ -50,4 +50,9 @@ internal class RelayFallback(
             throw e
         }
     }
+
+    /** Starts the next request with the other address, after [relay] answered but then failed. */
+    fun failed(relay: Boolean) {
+        relayFirst = !relay
+    }
 }

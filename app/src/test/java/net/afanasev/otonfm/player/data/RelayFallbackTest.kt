@@ -71,6 +71,18 @@ class RelayFallbackTest {
     }
 
     @Test
+    fun `after an answer fails, the next request starts with the other address`() {
+        val servers = Servers()
+        val fallback = RelayFallback()
+        fallback.get(servers)
+
+        fallback.failed(relay = false)
+
+        assertEquals(RELAY, fallback.get(servers))
+        assertEquals(listOf(RADIO_CO, RELAY), servers.asked)
+    }
+
+    @Test
     fun `an error it can't fall back on is thrown at once and changes nothing`() {
         val fallback = RelayFallback(untilAnswered = true)
         val cancelled = IllegalStateException("cancelled")

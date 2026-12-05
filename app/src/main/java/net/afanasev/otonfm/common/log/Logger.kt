@@ -187,6 +187,14 @@ object Logger {
         })
     }
 
+    /** @param key the parameter whose value isn't in the expected format */
+    fun logRemoteConfigParseError(key: String, error: Throwable) {
+        Log.e(TAG, "Remote config $key is malformed", error)
+        analytics.logEvent("remote_config_parse_error", Bundle().apply {
+            putString("key", key)
+        })
+    }
+
     //endregion
 
     /** A stable code for Firebase and Credential Manager errors, or null for anything else. */

@@ -18,6 +18,7 @@ import net.afanasev.otonfm.auth.data.UserModel
 import net.afanasev.otonfm.chat.data.ChatRepository
 import net.afanasev.otonfm.chat.data.MessageModel
 import net.afanasev.otonfm.chat.data.ProfanityFilter
+import net.afanasev.otonfm.common.config.RemoteConfig
 import net.afanasev.otonfm.common.log.Logger
 
 private const val SEND_TIMEOUT_MS = 15_000L
@@ -25,6 +26,8 @@ private const val SEND_TIMEOUT_MS = 15_000L
 class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     private val chatRepository = ChatRepository()
+
+    private var profanityFilter = ProfanityFilter(emptyList())
 
     private val _messages = MutableStateFlow<List<MessageModel>>(emptyList())
     val messages: StateFlow<List<MessageModel>> = _messages.asStateFlow()
@@ -48,12 +51,19 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         chatRepository.observePinnedMessage()
             .onEach { _pinnedMessage.value = it }
             .launchIn(viewModelScope)
+        RemoteConfig.bannedWords
+            .onEach {
+                profanityFilter = ProfanityFilter(it)
+                // The words may arrive after the user started typing.
+                _containsProfanity.value = profanityFilter.containsProfanity(_inputText.value)
+            }
+            .launchIn(viewModelScope)
     }
 
     fun sendMessage(uid: String, user: UserModel) {
         val text = _inputText.value.trim()
         if (text.isEmpty() || text.length > 500) return
-        if (ProfanityFilter.containsProfanity(text)) return
+        if (profanityFilter.containsProfanity(text)) return
         if (!_canSend.value) return
         _inputText.value = ""
         _canSend.value = false
@@ -90,6 +100,6 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     fun updateInputText(text: String) {
         val trimmed = text.take(500)
         _inputText.value = trimmed
-        _containsProfanity.value = ProfanityFilter.containsProfanity(trimmed)
+        _containsProfanity.value = profanityFilter.containsProfanity(trimmed)
     }
 }

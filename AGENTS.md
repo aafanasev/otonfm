@@ -76,6 +76,7 @@ PlayerViewModel, PlaybackService ──▶ RadioPlayer ──▶ reduce() ──
 - The pinned message query needs a Firestore composite index on `messages`: `isPinned` ascending, `createdAt` descending.
 - Remote Config parameters are read only through `common/config/RemoteConfig`, which alone fetches and activates. Each parameter is a typed `StateFlow` there with its default, so readers update when values arrive. Add a parameter there rather than calling `Firebase.remoteConfig` from a feature.
 - `OtonFmApplication` starts `RemoteConfig` on every process start, including Android Auto and pushes with no activity. A fetch reaches the server at most every 6 hours in release builds, and a real-time listener applies changes published in the console within about a minute while the app is in the foreground. The API key must allow both the Firebase Remote Config API and the Firebase Remote Config Realtime API.
+- The chat's banned words are the `banned_words` parameter, a JSON array of word stems. `ProfanityFilter` matches them against the beginnings of words. There is no bundled list, so nothing is blocked until the first successful fetch.
 - `@Secret` from the sekret plugin marks fields to hide from generated `toString()` output.
 
 ### Analytics

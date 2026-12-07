@@ -30,7 +30,7 @@ Android app for [OTON.FM](https://oton.fm/), a live internet radio station playi
 
 ## Tech stack
 
-Kotlin, Jetpack Compose, Material 3, Navigation 3, Media3 (ExoPlayer), Ktor, Coil, DataStore, and Firebase (Auth, Firestore, Messaging, Analytics, Crashlytics).
+Kotlin, Jetpack Compose, Material 3, Navigation 3, Media3 (ExoPlayer), OkHttp, Coil, DataStore, and Firebase (Auth, Firestore, Messaging, Analytics, Crashlytics).
 
 ## Getting started
 

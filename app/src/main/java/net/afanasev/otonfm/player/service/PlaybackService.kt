@@ -15,7 +15,11 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSourceBitmapLoader
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
@@ -38,8 +42,14 @@ import net.afanasev.otonfm.player.fsm.PlayerEvent
 import net.afanasev.otonfm.player.fsm.RadioPlayer
 import net.afanasev.otonfm.player.fsm.STATION_MEDIA_ID
 import net.afanasev.otonfm.player.fsm.stationMediaItem
+import net.afanasev.otonfm.player.net.Http
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
 
 private const val ROOT_ID = "root"
+
+/** The connect and read timeouts of Media3's DefaultHttpDataSource, which the stream used before. */
+private const val STREAM_TIMEOUT_MS = 8_000L
 
 /**
  * Controller commands that start or stop listening, credited in listening-session analytics.
@@ -199,8 +209,15 @@ class PlaybackService : MediaLibraryService() {
         super.onDestroy()
     }
 
+    @OptIn(UnstableApi::class) // The media source factory and bitmap loader APIs are still marked unstable.
     private fun initMediaSession() {
         val player = ExoPlayer.Builder(this)
+            // The stream goes through the app's shared HTTP client.
+            .setMediaSourceFactory(
+                DefaultMediaSourceFactory(
+                    DefaultDataSource.Factory(this, OkHttpDataSource.Factory(streamClient())),
+                ),
+            )
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -232,8 +249,24 @@ class PlaybackService : MediaLibraryService() {
 
         mediaLibrarySession = MediaLibrarySession.Builder(this, player, libraryCallback)
             .setSessionActivity(sessionActivity)
+            // Artwork for the notification, lock screen and Android Auto also goes through the shared
+            // client. DefaultDataSource still loads the android.resource:// default artwork, and
+            // Media3 wraps the loader in a CacheBitmapLoader itself.
+            .setBitmapLoader(
+                DataSourceBitmapLoader.Builder(this)
+                    .setDataSourceFactory(
+                        DefaultDataSource.Factory(this, OkHttpDataSource.Factory(Http.client)),
+                    )
+                    .build(),
+            )
             .build()
     }
+
+    /** A copy of the shared client with the timeouts the stream has always had. */
+    private fun streamClient(): OkHttpClient = Http.client.newBuilder()
+        .connectTimeout(STREAM_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        .readTimeout(STREAM_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        .build()
 
     private fun stationItem(): MediaItem =
         stationMediaItem(getString(R.string.stream_url), getString(R.string.app_name))

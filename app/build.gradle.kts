@@ -52,9 +52,9 @@ dependencies {
         // AGP 9 stopped aligning the compile and runtime classpaths
         // (android.dependency.useConstraints now defaults to false), which let the transitive
         // fragment dependency resolve to 1.2.5 at compile time while runtime kept 1.5.7.
-        // ActivityResult APIs misbehave below 1.3.0, so hold both classpaths at the runtime version.
+        // ActivityResult APIs misbehave below 1.3.0, so hold both classpaths at one version.
         implementation(libs.androidx.fragment) {
-            because("compile classpath must match the 1.5.7 that runtime already resolves")
+            because("compile and runtime classpaths must resolve the same fragment, at least 1.3.0")
         }
     }
 

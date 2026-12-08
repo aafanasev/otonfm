@@ -250,13 +250,17 @@ class PlaybackService : MediaLibraryService() {
         mediaLibrarySession = MediaLibrarySession.Builder(this, player, libraryCallback)
             .setSessionActivity(sessionActivity)
             // Artwork for the notification, lock screen and Android Auto also goes through the shared
-            // client. DefaultDataSource still loads the android.resource:// default artwork, and
-            // Media3 wraps the loader in a CacheBitmapLoader itself.
+            // client. DefaultDataSource still loads the android.resource:// default artwork. Media3
+            // wraps any loader in a CacheBitmapLoader and in a SizeLimitedBitmapLoader, which scales
+            // the decoded bitmap down to the session's limit. The limit here keeps the decode itself
+            // small: relaxed as Media3 does for its own loader, so the power-of-2 decoder picks a size
+            // close to the target, which SizeLimitedBitmapLoader then scales precisely.
             .setBitmapLoader(
                 DataSourceBitmapLoader.Builder(this)
                     .setDataSourceFactory(
                         DefaultDataSource.Factory(this, OkHttpDataSource.Factory(Http.client)),
                     )
+                    .setMaximumOutputDimension(MediaSession.getBitmapDimensionLimit(this) * 2 - 1)
                     .build(),
             )
             .build()

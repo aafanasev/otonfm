@@ -125,6 +125,26 @@ Uppercase translated text with the app's locale (`toUpperCase(Locale.current)`),
 
 Don't add extension functions to global types such as `String`, `Int`, or `List`; they show up in autocomplete everywhere. Put the logic on the app's own type instead, such as a companion factory `TrackTitle.parse(title)` rather than `String.toTrackTitle()`. Extensions on the app's own types, like `Playback.toButtonState()`, are fine.
 
+Add code only for a reason you can state:
+- Don't guard against cases that can't happen, such as an `AtomicBoolean` around code that `Application.onCreate` runs once.
+- Don't clean up values the app controls, such as trimming a Remote Config value.
+- Explain any choice that isn't obvious in the PR description.
+
+## Planning a change
+
+Plan before writing code when a change adds behaviour in more than one place, replaces a library, or depends on a server or the Firebase console. Agree each step with the user before going to the next. When you start from someone else's plan, such as one written for the iOS app, first agree which parts this app needs.
+
+1. **List what the change touches:** every code path involved, and the library each one uses.
+   - Example: the relay fallback touched four kinds of HTTP request made through three libraries. Seen side by side, it was clear that one OkHttp client with one interceptor could serve all four.
+2. **Write the behaviour down** as rules and a table of scenarios. Include failures, cancellation and concurrent requests.
+3. **Offer two or three designs, and recommend one.**
+   - Include one that drops a constraint you'd otherwise take for granted, such as refactoring first or replacing a library.
+   - Say which constraints each design keeps.
+4. **Reproduce the failure as users see it** before designing a fix, with a local server, a device setting or a test.
+   - Example: blocking in Russia turned out to let the stream start, then stall after about 16 KB, rather than refuse the connection.
+5. **Write the plan to a file and have another agent review it** before implementing. Put it in `docs/plans/<topic>.md`.
+6. **Ship it as stacked PRs.** Shared setup goes in its own PR first, such as a dependency update or a new Remote Config parameter.
+
 ## Commits and pull requests
 
 - Each commit should compile on its own.

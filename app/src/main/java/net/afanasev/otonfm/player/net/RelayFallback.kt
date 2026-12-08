@@ -21,10 +21,16 @@ private const val IMAGES_HOST = "images.radio.co"
  *
  * - A request goes to the remembered address, or while nothing is remembered to the one
  *   [relayFirst] picks. If that fails, it goes once to the other.
- * - The address that answers is remembered until the process ends. While a request waits for its
- *   answer, its address counts as failed, so a request that hangs and is abandoned leaves the
- *   next one starting with the other address.
- * - When both fail, the memory is cleared, so the next request starts in the [relayFirst] order.
+ * - The address that answers is remembered until the process ends. A first attempt that fails
+ *   points the memory at the other address. When both fail, the memory is cleared, so the next
+ *   request starts in the [relayFirst] order.
+ * - While the stream's first attempt waits for its headers, its address counts as failed. The
+ *   player gives up on a stream that hangs by canceling it, so the next stream request starts on
+ *   the other address. Track data and artwork have their own timeouts, which fail and fall back
+ *   within the request, and a second attempt follows a real failure of the first, so neither
+ *   moves the memory while it waits.
+ * - A canceled request changes nothing more, whether the app canceled it or OkHttp's call timeout
+ *   did.
  * - A stream that breaks off early ([brokeOff]) sends the next stream request to the other
  *   address, whatever the memory says. In Russia radio.co may answer small requests and cut off
  *   only the stream, so a track data answer from radio.co mustn't send the stream back there.
@@ -54,7 +60,7 @@ internal class RelayFallback(
      *
      * When both fail, returns the last response, or throws the last exception, so callers still
      * see the HTTP status. An exception thrown while [isCanceled] is true is thrown at once,
-     * with no second attempt and no failure recorded.
+     * with no second attempt and no failure recorded beyond the stream's mark while it waits.
      *
      * @return null when [url] has no relay copy or the relay is off: the caller sends the request
      * unchanged.
@@ -69,23 +75,26 @@ internal class RelayFallback(
 
         var lastError: IOException? = null
         for (relay in listOf(first, !first)) {
-            // While it waits, the address counts as failed.
-            synchronized(lock) { remembered = !relay }
+            val isFirst = relay == first
+            // While the stream's first attempt waits, its address counts as failed (the hang rule).
+            if (isFirst && isStream(url)) remember(!relay)
             val response = try {
                 attempt(if (relay) relayUrl else url)
             } catch (e: IOException) {
                 if (isCanceled()) throw e
                 lastError?.let { if (it !== e) e.addSuppressed(it) }
                 lastError = e
+                if (isFirst) remember(!relay)
                 continue
             }
             if (response.isSuccessful) {
-                synchronized(lock) { remembered = relay }
+                remember(relay)
                 return response
             }
-            if (relay == first) {
+            if (isFirst) {
                 response.close()
                 lastError = null
+                remember(!relay)
             } else {
                 forget()
                 return response
@@ -106,6 +115,10 @@ internal class RelayFallback(
             remembered = !relay
             streamBrokeOff = relay
         }
+    }
+
+    private fun remember(relay: Boolean) {
+        synchronized(lock) { remembered = relay }
     }
 
     private fun forget() {

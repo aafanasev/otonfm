@@ -22,6 +22,7 @@ private const val RELAY = "https://relay.test"
 
 private val STREAM = "https://s4.radio.co/sTest/listen".toHttpUrl()
 private val STATUS = "https://public.radio.co/stations/sTest/status?v=1".toHttpUrl()
+private val ARTWORK = "https://images.radio.co/station_logos/sTest.png".toHttpUrl()
 
 /**
  * Answers from each address that isn't down, and records the addresses it was asked: [RADIO_CO]
@@ -32,7 +33,7 @@ private class Servers(var down: Set<String> = emptySet(), val downStatus: Int? =
     val closed = mutableListOf<String>()
 
     fun get(address: HttpUrl): Response {
-        val name = if (address.host.endsWith(".radio.co")) RADIO_CO else RELAY
+        val name = nameOf(address)
         asked += name
         if (name in down && downStatus == null) throw IOException("$name is down")
         val code = if (name in down) checkNotNull(downStatus) else 200
@@ -202,17 +203,101 @@ class RelayFallbackTest {
     }
 
     @Test
-    fun `a request made while another waits starts with the other address`() {
+    fun `a request made while the stream's first attempt waits starts with the other address`() {
         val fallback = fallback()
         val servers = Servers()
 
-        // The outer request stands for one that hangs and is abandoned: it hasn't answered yet.
+        // The outer request stands for a stream that hangs and is abandoned: it hasn't answered yet.
         var inner: String? = null
-        get(fallback, Servers()) {
+        get(fallback, Servers(), STREAM) {
             inner = get(fallback, servers)
         }
 
         assertEquals(RELAY, inner)
+    }
+
+    @Test
+    fun `a stream whose first attempt is canceled leaves the next request starting with the other address`() {
+        val servers = Servers()
+        val fallback = fallback()
+
+        assertThrows(IOException::class.java) { cancelWhenAsked(fallback, STREAM) { true } }
+
+        assertEquals(RELAY, get(fallback, servers, STREAM))
+        assertEquals(listOf(RELAY), servers.asked)
+    }
+
+    @Test
+    fun `a request made while track data waits starts with the remembered address`() {
+        val fallback = fallback()
+
+        var inner: String? = null
+        get(fallback, Servers(), STATUS) {
+            inner = get(fallback, Servers(), STREAM)
+        }
+
+        assertEquals(RADIO_CO, inner)
+    }
+
+    @Test
+    fun `a request made while the second attempt waits starts with that attempt's address`() {
+        val fallback = fallback()
+
+        var inner: String? = null
+        get(fallback, Servers(down = setOf(RADIO_CO)), STREAM) {
+            if (it == RELAY) inner = get(fallback, Servers(), STREAM)
+        }
+
+        assertEquals(RELAY, inner)
+    }
+
+    @Test
+    fun `when the stream's second attempt is canceled, the next stream request starts on it`() {
+        // Codex's scenario: radio.co's stream times out, then the watchdog cancels the relay's.
+        val servers = Servers()
+        val fallback = fallback()
+
+        assertThrows(IOException::class.java) { cancelWhenAsked(fallback, STREAM) { it == RELAY } }
+
+        assertEquals(RELAY, get(fallback, servers, STREAM))
+        assertEquals(listOf(RELAY), servers.asked)
+    }
+
+    @Test
+    fun `when track data's first attempt fails and the second is canceled, the next request starts on the second`() {
+        val servers = Servers()
+        val fallback = fallback()
+
+        assertThrows(IOException::class.java) { cancelWhenAsked(fallback, STATUS) { it == RELAY } }
+
+        assertEquals(RELAY, get(fallback, servers))
+        assertEquals(listOf(RELAY), servers.asked)
+    }
+
+    @Test
+    fun `a canceled artwork request leaves the memory unchanged`() {
+        // Codex's scenario: a track change cancels the artwork download while on the relay.
+        val servers = Servers(down = setOf(RADIO_CO))
+        val fallback = fallback()
+        get(fallback, servers)
+        servers.asked.clear()
+
+        assertThrows(IOException::class.java) { cancelWhenAsked(fallback, ARTWORK) { true } }
+
+        assertEquals(RELAY, get(fallback, servers, STREAM))
+        assertEquals(RELAY, get(fallback, servers))
+        assertEquals(listOf(RELAY, RELAY), servers.asked)
+    }
+
+    @Test
+    fun `a canceled track data request leaves the memory unchanged`() {
+        val servers = Servers()
+        val fallback = fallback()
+
+        assertThrows(IOException::class.java) { cancelWhenAsked(fallback, STATUS) { true } }
+
+        assertEquals(RADIO_CO, get(fallback, servers, STREAM))
+        assertEquals(listOf(RADIO_CO), servers.asked)
     }
 
     @Test
@@ -262,7 +347,7 @@ class RelayFallbackTest {
         get(fallback, servers, STREAM)
 
         // Track data starts on radio.co before the stream breaks off there, and answers after.
-        get(fallback, Servers()) {
+        get(fallback, Servers(), STATUS) {
             fallback.brokeOff(STREAM)
         }
 
@@ -286,11 +371,29 @@ class RelayFallbackTest {
     }
 }
 
-/** Like [get], but runs [during] while the request waits for its answer. */
-private fun get(fallback: RelayFallback, servers: Servers, during: () -> Unit): String =
+/**
+ * Like [get], but runs [during] while each attempt waits for its answer, with the name of the
+ * address it's waiting for.
+ */
+private fun get(fallback: RelayFallback, servers: Servers, url: HttpUrl, during: (String) -> Unit): String =
     checkNotNull(
-        fallback.request(STATUS, isCanceled = { false }) { address ->
-            during()
+        fallback.request(url, isCanceled = { false }) { address ->
+            during(nameOf(address))
             servers.get(address)
         },
     ).message
+
+/**
+ * Requests [url], failing each attempt with an [IOException]. The call is canceled while the
+ * attempt waits on an address for which [cancel] is true, as when the player stops the stream.
+ */
+private fun cancelWhenAsked(fallback: RelayFallback, url: HttpUrl, cancel: (String) -> Boolean): Response? {
+    var canceled = false
+    return fallback.request(url, isCanceled = { canceled }) { address ->
+        val name = nameOf(address)
+        if (cancel(name)) canceled = true
+        throw IOException(if (canceled) "Canceled" else "$name is down")
+    }
+}
+
+private fun nameOf(address: HttpUrl): String = if (address.host.endsWith(".radio.co")) RADIO_CO else RELAY

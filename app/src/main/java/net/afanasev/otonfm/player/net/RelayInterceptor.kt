@@ -30,7 +30,8 @@ internal const val MIN_WORKING_STREAM_BYTES = 256 * 1024L
  *   if it ends or fails within [MIN_WORKING_STREAM_BYTES], its address counts as failed for the
  *   next request ([RelayFallback.brokeOff]).
  * - Requests to both addresses carry [userAgent], so the relay's logs show the app's traffic.
- * - A canceled call isn't retried. OkHttp's call timeout cancels the call too.
+ * - A canceled call isn't retried. OkHttp's call timeout cancels the call too, so like any cancel
+ *   it changes nothing ([RelayFallback.request]).
  *
  * It fails only with an [IOException]: OkHttp wraps anything else thrown in an interceptor.
  */

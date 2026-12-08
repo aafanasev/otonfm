@@ -200,6 +200,33 @@ class RelayInterceptorTest {
     }
 
     @Test
+    fun `a canceled artwork request on the relay doesn't send the next stream request to radio co`() {
+        var cancel = false
+        val network = FakeNetwork {
+            when {
+                !isRelay(it) -> respond(it, 503, "")
+                cancel -> {
+                    it.call().cancel()
+                    throw IOException("Canceled")
+                }
+                else -> respond(it, 200, "relay")
+            }
+        }
+        val client = clientOf(network)
+        get(client, STATUS_URL)
+
+        cancel = true
+        assertThrows(IOException::class.java) { get(client, ARTWORK_URL) }
+        cancel = false
+
+        assertEquals("relay", get(client, STREAM_URL))
+        assertEquals(
+            listOf(STATUS_URL, "$RELAY/status?v=1", "$RELAY/images/station_logos/sTest.png?w=300", "$RELAY/listen"),
+            network.asked,
+        )
+    }
+
+    @Test
     fun `sets the User-Agent on requests to radio co and the relay`() {
         val network = FakeNetwork { if (isRelay(it)) respond(it, 200, "relay") else respond(it, 503, "") }
         val client = clientOf(network)
@@ -355,7 +382,7 @@ class RelayInterceptorTimingTest {
     }
 
     @Test
-    fun `with the relay on, track data that trickles in fails at the call timeout, and the next request starts on the relay`() {
+    fun `with the relay on, track data that trickles in fails at the call timeout, and the next request starts on radio co again`() {
         val client = client()
         radioCo.enqueue(tricklingIn())
 
@@ -364,8 +391,9 @@ class RelayInterceptorTimingTest {
         assertEquals("timeout", error.message)
         assertEquals(0, relay.requestCount)
 
-        relay.enqueue(MockResponse.Builder().body("relay").build())
-        assertEquals("relay", get(client, STATUS_URL))
-        assertEquals(1, radioCo.requestCount)
+        // The call timeout cancels the call, and a canceled request changes nothing.
+        radioCo.enqueue(MockResponse.Builder().body("radio.co").build())
+        assertEquals("radio.co", get(client, STATUS_URL))
+        assertEquals(0, relay.requestCount)
     }
 }

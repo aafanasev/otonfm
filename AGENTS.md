@@ -71,8 +71,20 @@ PlayerViewModel, PlaybackService ──▶ RadioPlayer ──▶ reduce() ──
 ### Network
 
 - All HTTP goes through the one shared `OkHttpClient`, `Http.client` in `player/net`: the stream (`PlaybackService`), the track data (`MetadataRepository`), the artwork on screen (Coil, set up in `OtonFmApplication`), and the artwork Media3 loads for the notification, lock screen and Android Auto (the session's bitmap loader).
-- Don't build another `OkHttpClient`. For other timeouts, use a `newBuilder()` copy of `Http.client`, which shares its connection pool and interceptors.
+- Don't build another `OkHttpClient`. For other timeouts, use a `newBuilder()` copy of `Http.client`, which shares its connection pool and interceptors, including the relay's (see Relay).
 - It lives in `player` because only the player makes HTTP requests; Firebase and Credential Manager use their own networking. If another feature needs HTTP, move the client to `common/net`.
+
+### Relay
+
+radio.co is blocked in Russia, so there the stream, the track data and the artwork can come from our relay, which passes radio.co through.
+
+- Two Remote Config parameters control it, set in the console only under a "Country/Region is in Russia" condition. `relay_base_url` is the relay's address; empty, the default, turns the relay off. Listeners outside Russia must never use the relay, even as a fallback, so the address isn't in the code. `relay_first` makes requests start on the relay while nothing is remembered.
+- The fallback is one application interceptor on `Http.client`, `RelayInterceptor`, so every caller and every `newBuilder()` copy gets it. Neither the state machine nor the callers know about the relay.
+- `RelayFallback` holds the rule, the URL mapping and one memory for all requests: the address that answered last, kept until the process ends. A request tries it, or the one `relay_first` picks, and the other once if that fails. A request that is still waiting counts as failed, so one that hangs and is abandoned leaves the next starting with the other address. When both fail the memory is cleared.
+- Only `s4.radio.co/<station>/listen`, `public.radio.co/stations/<station>/status` and `next`, and `images.radio.co` have relay copies. Other addresses, such as `media.radio.co` artwork, pass through untouched.
+- Track data and artwork count as answered once the whole body has arrived, so the interceptor reads it before returning. The stream counts once its headers arrive; if it ends or fails within 256 KB, the next stream request starts on the other address. Blocking in Russia lets the connection open, then cuts it off after about 16 KB.
+- A non-2xx status is a failure; a 2xx block page isn't. A canceled call isn't retried. OkHttp's call timeout cancels the call, so it doesn't fall back either: the track data's 12 s call timeout covers both attempts, and its 6 s connect and read timeouts apply to each.
+- The interceptor must fail only with `IOException`s: OkHttp wraps anything else.
 
 ### Firebase
 
@@ -80,7 +92,7 @@ PlayerViewModel, PlaybackService ──▶ RadioPlayer ──▶ reduce() ──
 - Firestore models need default values. Boolean fields named `isX` need `@JvmField` so they keep that field name in Firestore.
 - Every Firestore model needs a `-keepclassmembers` rule in `app/proguard-rules.pro`, or it breaks only in release builds.
 - The pinned message query needs a Firestore composite index on `messages`: `isPinned` ascending, `createdAt` descending.
-- Remote Config parameters are read only through `common/config/RemoteConfig`, which alone fetches and activates. Each parameter is a typed `StateFlow` there with its default, so readers update when values arrive. Add a parameter there rather than calling `Firebase.remoteConfig` from a feature.
+- Remote Config parameters are read only through `common/config/RemoteConfig`, which alone fetches and activates. Each parameter is typed there, with its default: a `StateFlow` when readers react to changes, otherwise a plain property read on each use. Add a parameter there rather than calling `Firebase.remoteConfig` from a feature.
 - `OtonFmApplication` starts `RemoteConfig` on every process start, including Android Auto and pushes with no activity. A fetch reaches the server at most every 6 hours in release builds, and a real-time listener applies changes published in the console within about a minute while the app is in the foreground. The API key must allow both the Firebase Remote Config API and the Firebase Remote Config Realtime API.
 - `@Secret` from the sekret plugin marks fields to hide from generated `toString()` output.
 

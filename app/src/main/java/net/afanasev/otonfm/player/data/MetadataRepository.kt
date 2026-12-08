@@ -18,6 +18,12 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resumeWithException
 
 private const val TIMEOUT_MS = 6_000L
+
+/**
+ * The whole call, both addresses together when the relay is on. Connect and read timeouts apply
+ * to each attempt, so a full stall on radio.co still leaves the relay [TIMEOUT_MS].
+ */
+private const val CALL_TIMEOUT_MS = 12_000L
 private const val RETRY_MAX_COUNT = 3
 private const val RETRY_DELAY_MS = 2_000L
 
@@ -131,9 +137,12 @@ internal fun failureType(e: Throwable): String = when (e) {
     else -> "unknown"
 }
 
-/** A copy of the shared client with the timeouts the track data has always had. */
+/**
+ * A copy of the shared client with the track data's timeouts. A response that trickles in
+ * restarts the read timeout with every byte, so only the call timeout ends it.
+ */
 private fun metadataCallFactory(): Call.Factory = Http.client.newBuilder()
     .connectTimeout(TIMEOUT_MS, TimeUnit.MILLISECONDS)
     .readTimeout(TIMEOUT_MS, TimeUnit.MILLISECONDS)
-    .callTimeout(TIMEOUT_MS, TimeUnit.MILLISECONDS)
+    .callTimeout(CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS)
     .build()

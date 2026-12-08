@@ -80,7 +80,7 @@ PlayerViewModel, PlaybackService ──▶ RadioPlayer ──▶ reduce() ──
 - Firestore models need default values. Boolean fields named `isX` need `@JvmField` so they keep that field name in Firestore.
 - Every Firestore model needs a `-keepclassmembers` rule in `app/proguard-rules.pro`, or it breaks only in release builds.
 - The pinned message query needs a Firestore composite index on `messages`: `isPinned` ascending, `createdAt` descending.
-- Remote Config parameters are read only through `common/config/RemoteConfig`, which alone fetches and activates. Each parameter is a typed `StateFlow` there with its default, so readers update when values arrive. Add a parameter there rather than calling `Firebase.remoteConfig` from a feature.
+- Remote Config parameters are read only through `common/config/RemoteConfig`, which alone fetches and activates. Each parameter is typed there, with its default: a `StateFlow` when readers react to changes, otherwise a plain property read on each use. Add a parameter there rather than calling `Firebase.remoteConfig` from a feature.
 - `OtonFmApplication` starts `RemoteConfig` on every process start, including Android Auto and pushes with no activity. A fetch reaches the server at most every 6 hours in release builds, and a real-time listener applies changes published in the console within about a minute while the app is in the foreground. The API key must allow both the Firebase Remote Config API and the Firebase Remote Config Realtime API.
 - `@Secret` from the sekret plugin marks fields to hide from generated `toString()` output.
 

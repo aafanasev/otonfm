@@ -20,6 +20,9 @@ private const val TAG = "RemoteConfig"
 /** Release builds fetch from the server at most this often. Debug builds fetch on every start. */
 private const val FETCH_INTERVAL_SEC = 6 * 60 * 60L
 
+private const val RELAY_BASE_URL = "relay_base_url"
+private const val RELAY_FIRST = "relay_first"
+
 /**
  * The app's Firebase Remote Config parameters. This is the only place that fetches and
  * activates, so values change for every reader at once.
@@ -32,6 +35,20 @@ object RemoteConfig {
 
     // Read on each use: a static field holding it would hold its Context, which lint flags.
     private val remoteConfig get() = Firebase.remoteConfig
+
+    /**
+     * The address of our relay for radio.co, such as `https://relay.oton.fm`, without a trailing
+     * slash. The console sets it only for Russia, where radio.co is blocked. Empty, the default,
+     * turns the relay off. Read for each request, so nothing observes it.
+     */
+    @Volatile
+    var relayBaseUrl: String = ""
+        private set
+
+    /** Whether requests start on the relay rather than radio.co while neither is remembered. */
+    @Volatile
+    var relayFirst: Boolean = false
+        private set
 
     /** `OtonFmApplication` calls it, so it runs once on every process start. */
     fun start() {
@@ -74,7 +91,8 @@ object RemoteConfig {
 
     /** Updates every parameter's value from the active config. */
     private fun publish() {
-        // No parameters yet.
+        relayBaseUrl = remoteConfig.getString(RELAY_BASE_URL)
+        relayFirst = remoteConfig.getBoolean(RELAY_FIRST)
     }
 
     /**

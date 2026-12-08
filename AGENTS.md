@@ -68,6 +68,12 @@ PlayerViewModel, PlaybackService ──▶ RadioPlayer ──▶ reduce() ──
 - The default artwork is a PNG, not the vector logo, because Media3 needs a bitmap it can decode.
 - Build resource URIs from the resource id (`android.resource://<applicationId>/<resId>`). Coil 3 can't load the `.../drawable/<name>` form.
 
+### Network
+
+- All HTTP goes through the one shared `OkHttpClient`, `Http.client` in `player/net`: the stream (`PlaybackService`), the track data (`MetadataRepository`), the artwork on screen (Coil, set up in `OtonFmApplication`), and the artwork Media3 loads for the notification, lock screen and Android Auto (the session's bitmap loader).
+- Don't build another `OkHttpClient`. For other timeouts, use a `newBuilder()` copy of `Http.client`, which shares its connection pool and interceptors.
+- It lives in `player` because only the player makes HTTP requests; Firebase and Credential Manager use their own networking. If another feature needs HTTP, move the client to `common/net`.
+
 ### Firebase
 
 - Firestore collections are read and written directly by the repositories in each feature's `data` package.

@@ -11,6 +11,11 @@ import com.google.firebase.remoteconfig.FirebaseRemoteConfigFetchThrottledExcept
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigServerException
 import com.google.firebase.remoteconfig.remoteConfig
 import com.google.firebase.remoteconfig.remoteConfigSettings
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import net.afanasev.otonfm.BuildConfig
 import net.afanasev.otonfm.common.log.Logger
 import java.io.IOException
@@ -19,6 +24,8 @@ private const val TAG = "RemoteConfig"
 
 /** Release builds fetch from the server at most this often. Debug builds fetch on every start. */
 private const val FETCH_INTERVAL_SEC = 6 * 60 * 60L
+
+private const val BANNED_WORDS = "banned_words"
 
 /**
  * The app's Firebase Remote Config parameters. This is the only place that fetches and
@@ -32,6 +39,11 @@ object RemoteConfig {
 
     // Read on each use: a static field holding it would hold its Context, which lint flags.
     private val remoteConfig get() = Firebase.remoteConfig
+
+    private val _bannedWords = MutableStateFlow<List<String>>(emptyList())
+
+    /** Word stems not allowed in the chat. None by default. */
+    val bannedWords: StateFlow<List<String>> = _bannedWords.asStateFlow()
 
     /** `OtonFmApplication` calls it, so it runs once on every process start. */
     fun start() {
@@ -72,9 +84,16 @@ object RemoteConfig {
         })
     }
 
-    /** Updates every parameter's value from the active config. */
+    /** Updates every value from the active config. A malformed value keeps the previous one. */
     private fun publish() {
-        // No parameters yet.
+        readStringList(BANNED_WORDS)?.let { _bannedWords.value = it }
+    }
+
+    private fun readStringList(key: String): List<String>? = try {
+        parseStringList(remoteConfig.getString(key))
+    } catch (e: SerializationException) {
+        Logger.logRemoteConfigParseError(key, e)
+        null
     }
 
     /**
@@ -125,3 +144,12 @@ internal fun failureCode(e: Throwable): String? {
     }
     return null
 }
+
+/**
+ * Parses a JSON array of strings. An unset parameter has an empty value, so it means an
+ * empty list.
+ *
+ * @throws SerializationException if [json] is anything else
+ */
+internal fun parseStringList(json: String): List<String> =
+    if (json.isBlank()) emptyList() else Json.decodeFromString<List<String>>(json)

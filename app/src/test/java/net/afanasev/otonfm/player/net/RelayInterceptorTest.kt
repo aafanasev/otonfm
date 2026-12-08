@@ -24,6 +24,7 @@ import org.junit.Test
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.util.concurrent.TimeUnit
+import kotlin.random.Random
 
 private const val RELAY = "https://relay.test"
 private const val USER_AGENT = "OtonFM-Android/test"
@@ -200,6 +201,33 @@ class RelayInterceptorTest {
     }
 
     @Test
+    fun `a canceled artwork request on the relay doesn't send the next stream request to radio co`() {
+        var cancel = false
+        val network = FakeNetwork {
+            when {
+                !isRelay(it) -> respond(it, 503, "")
+                cancel -> {
+                    it.call().cancel()
+                    throw IOException("Canceled")
+                }
+                else -> respond(it, 200, "relay")
+            }
+        }
+        val client = clientOf(network)
+        get(client, STATUS_URL)
+
+        cancel = true
+        assertThrows(IOException::class.java) { get(client, ARTWORK_URL) }
+        cancel = false
+
+        assertEquals("relay", get(client, STREAM_URL))
+        assertEquals(
+            listOf(STATUS_URL, "$RELAY/status?v=1", "$RELAY/images/station_logos/sTest.png?w=300", "$RELAY/listen"),
+            network.asked,
+        )
+    }
+
+    @Test
     fun `sets the User-Agent on requests to radio co and the relay`() {
         val network = FakeNetwork { if (isRelay(it)) respond(it, 200, "relay") else respond(it, 503, "") }
         val client = clientOf(network)
@@ -307,11 +335,12 @@ class RelayInterceptorTimingTest {
         chain.proceed(chain.request().newBuilder().url(local).build())
     }
 
-    private fun client(relayOn: Boolean = true): OkHttpClient =
+    /** @param callTimeoutMs longer for the tests that move megabytes, so a slow machine has time. */
+    private fun client(relayOn: Boolean = true, callTimeoutMs: Long = 800): OkHttpClient =
         clientOf(toRadioCo, relayBaseUrl = if (relayOn) relay.url("").toString().removeSuffix("/") else "") {
             connectTimeout(1, TimeUnit.SECONDS)
             readTimeout(200, TimeUnit.MILLISECONDS)
-            callTimeout(800, TimeUnit.MILLISECONDS)
+            callTimeout(callTimeoutMs, TimeUnit.MILLISECONDS)
         }
 
     /** 2000 bytes, of which only the first half arrives before the read timeout. */
@@ -355,7 +384,7 @@ class RelayInterceptorTimingTest {
     }
 
     @Test
-    fun `with the relay on, track data that trickles in fails at the call timeout, and the next request starts on the relay`() {
+    fun `with the relay on, track data that trickles in fails at the call timeout, and the next request starts on radio co again`() {
         val client = client()
         radioCo.enqueue(tricklingIn())
 
@@ -364,8 +393,53 @@ class RelayInterceptorTimingTest {
         assertEquals("timeout", error.message)
         assertEquals(0, relay.requestCount)
 
+        // The call timeout cancels the call, and a canceled request changes nothing.
+        radioCo.enqueue(MockResponse.Builder().body("radio.co").build())
+        assertEquals("radio.co", get(client, STATUS_URL))
+        assertEquals(0, relay.requestCount)
+    }
+
+    @Test
+    fun `artwork larger than the limit reaches the caller whole, without falling back`() {
+        val image = Random(1).nextBytes(MAX_HELD_BODY_BYTES.toInt() + 100_000)
+        radioCo.enqueue(MockResponse.Builder().chunkedBody(Buffer().write(image), 64 * 1024).build())
+
+        val bytes = client(callTimeoutMs = 10_000).newCall(Request.Builder().url(ARTWORK_URL).build()).execute().use {
+            assertNull(it.header("Content-Length"))
+            it.body.bytes()
+        }
+
+        assertTrue(image.contentEquals(bytes))
+        assertEquals(0, relay.requestCount)
+    }
+
+    @Test
+    fun `artwork larger than the limit has answered, so a stall after the limit reaches the caller`() {
+        val size = MAX_HELD_BODY_BYTES + 100_000
+        radioCo.enqueue(
+            MockResponse.Builder()
+                .body(Buffer().write(ByteArray(size.toInt())))
+                .throttleBody(MAX_HELD_BODY_BYTES + 1000, 1, TimeUnit.SECONDS)
+                .build(),
+        )
         relay.enqueue(MockResponse.Builder().body("relay").build())
-        assertEquals("relay", get(client, STATUS_URL))
-        assertEquals(1, radioCo.requestCount)
+
+        assertThrows(IOException::class.java) { get(client(callTimeoutMs = 10_000), ARTWORK_URL) }
+        assertEquals(0, relay.requestCount)
+    }
+
+    @Test
+    fun `artwork just under the limit is still read whole, and falls back when it stalls`() {
+        val size = MAX_HELD_BODY_BYTES - 1
+        radioCo.enqueue(
+            MockResponse.Builder()
+                .body(Buffer().write(ByteArray(size.toInt())))
+                .throttleBody(size - 1000, 1, TimeUnit.SECONDS)
+                .build(),
+        )
+        relay.enqueue(MockResponse.Builder().body("relay").build())
+
+        assertEquals("relay", get(client(callTimeoutMs = 10_000), ARTWORK_URL))
+        assertEquals(1, relay.requestCount)
     }
 }

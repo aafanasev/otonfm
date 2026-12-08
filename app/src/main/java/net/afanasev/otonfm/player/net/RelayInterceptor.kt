@@ -17,20 +17,28 @@ import java.io.IOException
 internal const val MIN_WORKING_STREAM_BYTES = 256 * 1024L
 
 /**
+ * The most of a track data or artwork body held in memory. They're normally far smaller; a larger
+ * body is passed on as it arrives, so an unusually large cover doesn't sit in memory whole.
+ */
+internal const val MAX_HELD_BODY_BYTES = 5 * 1024 * 1024L
+
+/**
  * Sends requests for radio.co addresses that have a relay copy through [fallback], which picks
  * radio.co or the relay and falls back to the other. It's an application interceptor on the
  * shared client, so it covers the stream, the track data and the artwork alike.
  *
  * - Every other request, every request while the relay is off, and every request but a GET
  *   passes through untouched.
- * - Track data and artwork have answered once their whole body has arrived, so the body is read
- *   here and returned held in memory. An error or timeout while reading falls back like any
- *   other failure. These bodies are small: JSON and artwork images.
+ * - Track data and artwork have answered once their whole body has arrived, so a body of up to
+ *   [MAX_HELD_BODY_BYTES] is read here and returned held in memory. An error or timeout while
+ *   reading falls back like any other failure. A larger body has answered once that much has
+ *   arrived: it's passed on unread, and a stall later in it no longer falls back.
  * - The stream has answered once its headers have arrived. Its body is counted as it's read, and
  *   if it ends or fails within [MIN_WORKING_STREAM_BYTES], its address counts as failed for the
  *   next request ([RelayFallback.brokeOff]).
  * - Requests to both addresses carry [userAgent], so the relay's logs show the app's traffic.
- * - A canceled call isn't retried. OkHttp's call timeout cancels the call too.
+ * - A canceled call isn't retried. OkHttp's call timeout cancels the call too, so like any cancel
+ *   it changes nothing ([RelayFallback.request]).
  *
  * It fails only with an [IOException]: OkHttp wraps anything else thrown in an interceptor.
  */
@@ -61,11 +69,22 @@ internal class RelayInterceptor(
     }
 }
 
-/** [response] with its body read whole and held in memory. Throws if reading fails. */
-private fun readWhole(response: Response): Response = response.use {
-    val body = it.body
-    val bytes = body.bytes()
-    it.newBuilder().body(bytes.toResponseBody(body.contentType())).build()
+/**
+ * [response] with its body read whole and held in memory, or, when the body has at least
+ * [MAX_HELD_BODY_BYTES], [response] itself with that much buffered and the rest still to come.
+ * Throws if reading fails, having closed [response].
+ */
+private fun readWhole(response: Response): Response {
+    val body = response.body
+    val larger = try {
+        body.source().request(MAX_HELD_BODY_BYTES)
+    } catch (e: IOException) {
+        response.close()
+        throw e
+    }
+    // Not closed: the caller reads the buffered bytes, then the rest as it arrives.
+    if (larger) return response
+    return response.use { it.newBuilder().body(body.bytes().toResponseBody(body.contentType())).build() }
 }
 
 /**

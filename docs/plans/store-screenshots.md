@@ -19,13 +19,13 @@ app's default (`ThemeMode.DEFAULT`). The admin status is hidden on every screens
 
 | # | Name | State | Phone | Tablets |
 |---|---|---|---|---|
-| 1 | `01-idle` | Play button, default artwork, header logo hidden, Aurora winter scene behind | yes | yes |
+| 1 | `01-idle` | Play button, default artwork, header logo hidden, Aurora winter scene behind, empty title and next track | yes | yes |
 | 2 | `02-playing-sakha` | Pause button, Sakha track and next track, light artwork | yes | yes |
 | 3 | `03-playing-english` | Pause button, English track and next track, dark artwork | yes | no |
-| 4 | `04-chat` | The home screen of #2 with the chat sheet open over it | yes | no |
+| 4 | `04-chat` | The home screen of #2 with the chat sheet open over it, no pinned message | yes | no |
 
-Every screenshot is taken in both locales. Only the UI strings change between them ("Next", the
-chat input's hint). There is no `values-ru`, so `ru` resolves to the default `res/values`.
+Every screenshot is taken in both locales, with the same tracks and chat messages in each. Only the
+UI strings change between them ("Next", the chat input's hint). There is no `values-ru`, so `ru` resolves to the default `res/values`.
 
 The track titles, the next tracks, the two artworks and the chat messages are supplied later. Until
 then the code holds placeholders, each marked `// TODO(store-screenshots): ...` saying what goes
@@ -38,9 +38,10 @@ font.
 - **Logo hidden on #1.** In portrait the header logo hides while the default artwork shows
   (`PlayerContent`). In landscape it always shows. So every device is captured in **portrait**.
 - **Aurora on #1.** `WinterPlaceholder` starts on a random scene and changes it every 20 seconds.
-  The screenshot needs a fixed scene at a fixed scene time. `WinterSceneContent` already takes both;
-  the fixed path must skip `rememberSceneTime()` and the 20-second loop, whose endless frame loops
-  would keep Compose from going idle.
+  The screenshot needs a fixed scene at a fixed scene time, so `Background` takes the placeholder
+  as a slot, and the test passes `WinterSceneContent(WinterScene.Aurora, time = { … })`. That skips
+  `rememberSceneTime()` and the 20-second loop, whose endless frame loops would keep Compose from
+  going idle.
 - **Animations frozen.** The tests set `mainClock.autoAdvance = false` and advance the clock by a
   chosen amount before each capture:
   - The artwork drifts and tilts forever (`Artwork`). At time 0 it sits at its extreme (−6 dp,
@@ -123,16 +124,19 @@ and for tablets at least 1080 px a side.
 Split the screens that take ViewModels into a thin stateful wrapper and a stateless composable. No
 behaviour changes; `MainActivity` keeps calling the wrappers.
 
-- `MainScreen` → stateless content taking the player values, `adminStatus: AdminStatusModel?` and
-  a background slot. The wrapper collects from `PlayerViewModel` and `AdminStatusViewModel`.
-- `PlayerContent` / `PlayerBackground` → take `artworkUri`, `title`, `nextTrackTitle`,
-  `buttonState`, `onPlayClick`. The wrappers collect from `PlayerViewModel`.
-- `ChatScreen` → stateless version taking `messages`, `pinnedMessage`, `inputText`, `canSend`,
+- `MainScreen` → a stateless overload taking `adminStatus: AdminStatusModel?` and two slots,
+  `background` (null when the theme draws none) and `player`. The wrapper collects the admin status
+  from `AdminStatusViewModel` and fills the slots from `PlayerViewModel`.
+- `PlayerContent` → a stateless overload taking `artworkUri`, `title`, `nextTrackTitle`,
+  `buttonState`, `onPlayClick`. The stateless background is `Background` itself.
+- `ChatScreen` → a stateless overload taking `messages`, `pinnedMessage`, `inputText`, `canSend`,
   `containsProfanity`, `onTextChange`, `onSend`.
-- `Background` / `WinterPlaceholder` → an optional fixed `WinterScene` and scene time, used only by
-  the screenshots. The default stays random and animated.
-- The `ModalBottomSheet` in `BottomSheetScene` moves into a small composable that the screenshot
+- `Background` → a `placeholder` slot, defaulting to the random animated one.
+- The `ModalBottomSheet` in `BottomSheetScene` moves into `RouteBottomSheet`, which the screenshot
   test also uses, so the test's sheet stays the same as the app's.
+
+The screenshot tests compose `OtonFmTheme(isDarkMode = true)`, the stateless home screen, and for #4
+`RouteBottomSheet` holding the stateless chat.
 
 ### Where the files go
 
@@ -207,16 +211,9 @@ GitHub's runners.
 Stacked, each compiling on its own:
 
 1. **Stateless screens.** Split `MainScreen`, `PlayerContent`, `ChatScreen`, share the bottom sheet,
-   and add the fixed winter scene. No visible change.
+   and add the background's placeholder slot. No visible change.
 2. **Screenshot tests.** Starts with the trial above. Dependencies and Gradle settings; the tests;
    placeholder data and artworks with TODOs; the first captures; the editor decks pointed at the new
    paths.
 3. **Editor export script.**
 4. **Workflow.**
-
-## To confirm
-
-- On #1, are the title and next track empty, or do they show demo values?
-- The same Sakha and English tracks in both locales, or the Sakha track only in `ru` and the English
-  one only in `en`?
-- Should #4 include a pinned message?

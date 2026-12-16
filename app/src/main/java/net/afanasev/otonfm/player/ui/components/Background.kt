@@ -52,11 +52,15 @@ private val ReadabilityScrim = Brush.verticalGradient(
  * Shows an animated placeholder while [artworkUri] is null, either the winter scenes or the
  * gradients (see [WINTER_SCENES]), then crossfades to a blurred artwork
  * background once real artwork is available.
+ *
+ * [placeholder] replaces the animated placeholder, for the store screenshots, which need one
+ * winter scene at a fixed time.
  */
 @Composable
 fun Background(
     artworkUri: String?,
     modifier: Modifier = Modifier,
+    placeholder: @Composable (Modifier) -> Unit = { DefaultPlaceholder(it) },
 ) {
     // While the artwork fades out to the placeholder, artworkUri is already null: keep drawing
     // the last real artwork, or the fading-out side would go blank at once.
@@ -69,7 +73,7 @@ fun Background(
         animationSpec = tween(1_000),
     ) { showPlaceholder ->
         if (showPlaceholder) {
-            if (WINTER_SCENES) WinterPlaceholder(modifier) else GradientPlaceholder(modifier)
+            placeholder(modifier)
         } else {
             Box(modifier = modifier) {
                 AsyncImage(
@@ -95,6 +99,11 @@ fun Background(
             }
         }
     }
+}
+
+@Composable
+private fun DefaultPlaceholder(modifier: Modifier) {
+    if (WINTER_SCENES) WinterPlaceholder(modifier) else GradientPlaceholder(modifier)
 }
 
 /**

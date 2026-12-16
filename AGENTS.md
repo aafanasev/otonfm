@@ -110,6 +110,7 @@ Event parameters must be stable codes:
 
 ## UI
 
+- Screens that read a ViewModel (`MainScreen`, `PlayerContent`, `ChatScreen`) are a thin wrapper around a stateless overload drawn from plain values. Keep ViewModel reads in the wrapper; the store screenshots (`docs/plans/store-screenshots.md`) draw the stateless overloads.
 - Shared components such as `Pill` and `MarqueeText` live in `common/ui/components`. Reuse them instead of building another capsule or scrolling text.
 - While there's no artwork, the player background shows the winter scenes in `player/ui/components/background/winter`, which rotate every 20 seconds. The older gradients stay in the code; `WINTER_SCENES` in `Background.kt` switches back to them. Scenes draw positions as functions of time and read the clock only while drawing, so frames redraw without recomposing.
 - Use theme colors and `MaterialTheme.typography` styles, not hard-coded colors or `sp` sizes. Screens change only the font weight of a style.

@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import net.afanasev.otonfm.adminstatus.data.AdminStatusModel
 import net.afanasev.otonfm.adminstatus.ui.AdminStatusBar
 import net.afanasev.otonfm.adminstatus.ui.AdminStatusViewModel
 import net.afanasev.otonfm.chat.ui.components.ChatButton
@@ -33,23 +34,52 @@ fun MainScreen(
     onMenuClick: () -> Unit,
     onChatClick: () -> Unit,
 ) {
+    val adminStatus by adminStatusViewModel.adminStatus.collectAsStateWithLifecycle()
+
+    MainScreen(
+        adminStatus = adminStatus,
+        isDarkMode = isDarkMode,
+        onMenuClick = onMenuClick,
+        onChatClick = onChatClick,
+        background = if (useArtworkAsBackground) {
+            { modifier -> PlayerBackground(playerViewModel, modifier) }
+        } else {
+            null
+        },
+        player = { modifier ->
+            PlayerContent(
+                viewModel = playerViewModel,
+                isDarkMode = isDarkMode,
+                modifier = modifier,
+            )
+        },
+    )
+}
+
+/**
+ * The home screen drawn from plain values and slots, so it can be shown without ViewModels.
+ * [background] is null when the theme doesn't draw one.
+ */
+@Composable
+fun MainScreen(
+    adminStatus: AdminStatusModel?,
+    isDarkMode: Boolean,
+    onMenuClick: () -> Unit,
+    onChatClick: () -> Unit,
+    background: (@Composable (Modifier) -> Unit)?,
+    player: @Composable (Modifier) -> Unit,
+) {
     Box(modifier = Modifier.fillMaxSize()) {
-        if (useArtworkAsBackground) {
-            PlayerBackground(playerViewModel, modifier = Modifier.fillMaxSize())
-        }
+        background?.invoke(Modifier.fillMaxSize())
 
         Column(modifier = Modifier.fillMaxSize()) {
             TopBar(
-                adminStatusViewModel = adminStatusViewModel,
+                adminStatus = adminStatus,
                 isDarkMode = isDarkMode,
                 onMenuClick = onMenuClick,
             )
 
-            PlayerContent(
-                viewModel = playerViewModel,
-                isDarkMode = isDarkMode,
-                modifier = Modifier.weight(1f),
-            )
+            player(Modifier.weight(1f))
 
             ChatButton(
                 onClick = {
@@ -66,12 +96,10 @@ fun MainScreen(
 
 @Composable
 private fun TopBar(
-    adminStatusViewModel: AdminStatusViewModel,
+    adminStatus: AdminStatusModel?,
     isDarkMode: Boolean,
     onMenuClick: () -> Unit,
 ) {
-    val adminStatus by adminStatusViewModel.adminStatus.collectAsStateWithLifecycle()
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -85,9 +113,8 @@ private fun TopBar(
             modifier = Modifier.weight(1f),
             contentAlignment = Alignment.Center,
         ) {
-            val status = adminStatus
-            if (status != null && status.isActive) {
-                AdminStatusBar(adminStatus = status)
+            if (adminStatus != null && adminStatus.isActive) {
+                AdminStatusBar(adminStatus = adminStatus)
             }
         }
 

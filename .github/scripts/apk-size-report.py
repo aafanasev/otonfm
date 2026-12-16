@@ -186,7 +186,10 @@ def report(base_label, pr_label, rows, diffuse_text):
 def format_size(size):
     if abs(size) >= 1024 * 1024:
         return f"{size / 1024 / 1024:.2f} MB"
-    return f"{size / 1024:.1f} KB"
+    if abs(size) >= 1024:
+        return f"{size / 1024:.1f} KB"
+    # Only changes are this small. In KB, a change of a few bytes would read -0.0 KB.
+    return f"{size} B"
 
 
 def format_count(count):

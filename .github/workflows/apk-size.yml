@@ -1,0 +1,104 @@
+name: APK size
+
+# Reports how much a PR changes the release build's size. It never fails because the size grew,
+# only when a build or a tool fails. It is a workflow of its own so that CI doesn't get its
+# pull-requests: write permission.
+on:
+  pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+
+concurrency:
+  group: apk-size-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # The release builds Play gets, without the Crashlytics mapping upload, since these builds
+      # are never shipped, and without lint vital, which doesn't change the size.
+      BUILD_RELEASE: >-
+        ./gradlew :app:assembleRelease :app:bundleRelease
+        -x :app:uploadCrashlyticsMappingFileRelease -x :app:lintVitalRelease
+    steps:
+      # The PR's test merge commit. Its first parent is the tip of the base branch it was merged
+      # against, so the two builds differ by exactly what this PR adds.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          # The builds run the PR's code, and nothing after checkout needs git credentials.
+          persist-credentials: false
+
+      - name: Check out the base
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git log -3 --format='%H %P %s'
+          if [ "$(git rev-parse HEAD^2)" != "$PR_HEAD_SHA" ]; then
+            echo "::error::HEAD is not a merge of the PR head $PR_HEAD_SHA"
+            exit 1
+          fi
+          # A worktree of its own, so the two builds don't share build directories.
+          git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
+          echo "BASE_DIR=$RUNNER_TEMP/base" >> "$GITHUB_ENV"
+          echo "BASE_SHA=$(git rev-parse HEAD^1)" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          # Only main writes the cache, so PRs can't fill it with their own entries.
+          cache-read-only: true
+
+      - name: Build the PR
+        run: $BUILD_RELEASE
+
+      - name: Build the base
+        working-directory: ${{ env.BASE_DIR }}
+        run: $BUILD_RELEASE
+
+      - name: Compare
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          outputs=app/build/outputs
+          python3 .github/scripts/apk-size-report.py \
+            --base-label "$BASE_REF ${BASE_SHA:0:7}" --pr-label "PR ${PR_HEAD_SHA:0:7}" \
+            "$BASE_DIR/$outputs/apk/release/app-release-unsigned.apk" \
+            "$outputs/apk/release/app-release-unsigned.apk" \
+            "$BASE_DIR/$outputs/bundle/release/app-release.aab" \
+            "$outputs/bundle/release/app-release.aab" \
+            > "$RUNNER_TEMP/apk-size.md"
+          cat "$RUNNER_TEMP/apk-size.md" >> "$GITHUB_STEP_SUMMARY"
+
+      # Fork PRs get a read-only token, so they get only the job summary.
+      - name: Post or update the PR comment
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          MARKER: '<!-- apk-size-report -->'
+        run: |
+          comments="repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments"
+          ids=$(gh api --paginate "$comments" --jq '.[]
+            | select(.user.login == "github-actions[bot]" and (.body | startswith(env.MARKER)))
+            | .id')
+          printf '%s\n\n' "$MARKER" | cat - "$RUNNER_TEMP/apk-size.md" \
+            | jq --raw-input --slurp '{body: .}' > "$RUNNER_TEMP/comment.json"
+          if [ -n "$ids" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/${ids%%$'\n'*}" \
+              --input "$RUNNER_TEMP/comment.json" > /dev/null
+          else
+            gh api --method POST "$comments" --input "$RUNNER_TEMP/comment.json" > /dev/null
+          fi

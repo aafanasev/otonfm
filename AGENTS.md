@@ -23,7 +23,7 @@ OTON FM is the Android app for a live radio station, built with Jetpack Compose,
 adb shell setprop log.tag.RadioPlayer DEBUG
 ```
 
-CI (`.github/workflows/ci.yml`) runs `testDebugUnitTest`, `lintDebug`, `assembleDebug`, and `minifyReleaseWithR8` on every PR, so all four must pass.
+CI (`.github/workflows/ci.yml`) runs `testDebugUnitTest`, `lintDebug`, `assembleDebug`, and `minifyReleaseWithR8` on every PR, so all four must pass. `.github/workflows/apk-size.yml` comments on every PR with how much it changes the release APK and Play download size, and doesn't fail when they grow.
 
 ## Architecture
 

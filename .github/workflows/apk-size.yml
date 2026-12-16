@@ -36,7 +36,8 @@ jobs:
           # The builds run the PR's code, and nothing after checkout needs git credentials.
           persist-credentials: false
 
-      - name: Check out the base
+      - name: Find the base
+        id: base
         env:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -45,10 +46,16 @@ jobs:
             echo "::error::HEAD is not a merge of the PR head $PR_HEAD_SHA"
             exit 1
           fi
-          # A worktree of its own, so the two builds don't share build directories.
-          git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
-          echo "BASE_DIR=$RUNNER_TEMP/base" >> "$GITHUB_ENV"
-          echo "BASE_SHA=$(git rev-parse HEAD^1)" >> "$GITHUB_ENV"
+          echo "sha=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
+
+      # A checkout of its own, so the two builds don't share build directories. Not a git
+      # worktree: AGP finds no git repository there and leaves the commit out of the APK's
+      # version control info, which would make the base 78 bytes smaller.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.base.outputs.sha }}
+          path: base
+          persist-credentials: false
 
       - uses: actions/setup-java@v4
         with:
@@ -64,20 +71,21 @@ jobs:
         run: $BUILD_RELEASE
 
       - name: Build the base
-        working-directory: ${{ env.BASE_DIR }}
+        working-directory: base
         run: $BUILD_RELEASE
 
       - name: Compare
         env:
           BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ steps.base.outputs.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           outputs=app/build/outputs
           python3 .github/scripts/apk-size-report.py \
             --base-label "$BASE_REF ${BASE_SHA:0:7}" --pr-label "PR ${PR_HEAD_SHA:0:7}" \
-            "$BASE_DIR/$outputs/apk/release/app-release-unsigned.apk" \
+            "base/$outputs/apk/release/app-release-unsigned.apk" \
             "$outputs/apk/release/app-release-unsigned.apk" \
-            "$BASE_DIR/$outputs/bundle/release/app-release.aab" \
+            "base/$outputs/bundle/release/app-release.aab" \
             "$outputs/bundle/release/app-release.aab" \
             > "$RUNNER_TEMP/apk-size.md"
           cat "$RUNNER_TEMP/apk-size.md" >> "$GITHUB_STEP_SUMMARY"

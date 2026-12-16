@@ -108,6 +108,13 @@ Event parameters must be stable codes:
 - Chat reliability is read from `chat_message_send` and `chat_load` (both with `duration_ms`) against `chat_error`. Offline, Firestore waits instead of failing, so the send and the messages load each report a `*_timeout` chat error after 15 s. The messages listener includes metadata changes so the server's copy can be timed even when it matches the cache.
 - The `state` value of `play_btn_click` is spelled out in `AnalyticsEvent.PlayButtonClick.state`, matching earlier `toString()` values so reports stay continuous. Add a value there when adding a `Playback` state.
 
+### Performance
+
+- Firebase Performance Monitoring records app start (`_app_start`) and screen rendering with no app code. With one Activity, screen rendering is a single `MainActivity` row.
+- Collection is off in debug builds (`app/src/debug/AndroidManifest.xml`): they start far slower than release builds and report the same app id and version.
+- The Performance Gradle plugin isn't applied. It only adds network traces, by rewriting every OkHttp call site, the never-ending stream included.
+- The SDK fetches its own settings from the `fireperf` Remote Config namespace. That's separate from the app's parameters in `RemoteConfig`.
+
 ## UI
 
 - Shared components such as `Pill` and `MarqueeText` live in `common/ui/components`. Reuse them instead of building another capsule or scrolling text.

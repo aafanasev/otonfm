@@ -112,6 +112,7 @@ dependencies {
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.messaging)
     implementation(libs.firebase.config)
+    implementation(libs.firebase.perf)
 
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play)

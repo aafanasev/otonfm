@@ -119,6 +119,8 @@ Event parameters must be stable codes:
 
 - Shared components such as `Pill` and `MarqueeText` live in `common/ui/components`. Reuse them instead of building another capsule or scrolling text.
 - While there's no artwork, the player background shows the winter scenes in `player/ui/components/background/winter`, which rotate every 20 seconds. The older gradients stay in the code; `WINTER_SCENES` in `Background.kt` switches back to them. Scenes draw positions as functions of time and read the clock only while drawing, so frames redraw without recomposing.
+- The system bar icons and scrims follow the app's theme, not the system's dark mode. `MainActivity` gives `enableEdgeToEdge` `SystemBarStyle.auto` styles that read the theme, and applies them again when it changes.
+- Play Console warns that the app uses deprecated edge-to-edge APIs (`setStatusBarColor`, `setNavigationBarColor`, `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES`). androidx's own `enableEdgeToEdge()` makes those calls, and `WindowCompat.enableEdgeToEdge` makes the same ones, so the warning stays.
 - Use theme colors and `MaterialTheme.typography` styles, not hard-coded colors or `sp` sizes. Screens change only the font weight of a style.
 - The app font is Montserrat (`common/ui/style/Type.kt`). A replacement font must cover the Sakha letters ҕ ҥ һ ө ү ӈ, as well as Russian.
 

@@ -3,10 +3,12 @@ package net.afanasev.otonfm
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.provider.MediaStore
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -48,6 +51,22 @@ class MainActivity : ComponentActivity() {
 
     private val playerViewModel: PlayerViewModel by viewModels()
 
+    /**
+     * Whether the app's theme is dark. The system bars follow it, not the system's dark mode,
+     * which the theme setting can differ from. androidx reads it each time it styles the bars,
+     * including after a configuration change, so the styles below must read it, not capture it.
+     */
+    private var isDarkTheme = false
+
+    private val statusBarStyle =
+        SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { isDarkTheme }
+
+    // The scrims of the default enableEdgeToEdge(), used behind 3-button navigation up to API 28.
+    private val navigationBarStyle = SystemBarStyle.auto(
+        lightScrim = Color.argb(0xe6, 0xFF, 0xFF, 0xFF),
+        darkScrim = Color.argb(0x80, 0x1b, 0x1b, 0x1b),
+    ) { isDarkTheme }
+
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,7 +77,7 @@ class MainActivity : ComponentActivity() {
         val dataStore = DataStoreManager(applicationContext)
         val themeStore = ThemeStore(applicationContext)
 
-        enableEdgeToEdge()
+        enableEdgeToEdge(statusBarStyle, navigationBarStyle)
         setContent {
             val scope = rememberCoroutineScope()
             val theme by themeStore.theme.collectAsStateWithLifecycle(ThemeMode.DEFAULT)
@@ -67,6 +86,13 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.DARK -> true
                 ThemeMode.LIGHT -> false
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
+            }
+            // Restyles the bars as the app's theme changes. Runs as the composition is applied, so
+            // it doesn't wait for the next frame.
+            DisposableEffect(isDarkMode) {
+                isDarkTheme = isDarkMode
+                enableEdgeToEdge(statusBarStyle, navigationBarStyle)
+                onDispose {}
             }
 
             OtonFmTheme(isDarkMode) {

@@ -40,7 +40,10 @@ fun MainScreen(
         adminStatus = adminStatus,
         isDarkMode = isDarkMode,
         onMenuClick = onMenuClick,
-        onChatClick = onChatClick,
+        onChatClick = {
+            Logger.onChatButtonClick()
+            onChatClick()
+        },
         background = if (useArtworkAsBackground) {
             { modifier -> PlayerBackground(playerViewModel, modifier) }
         } else {
@@ -82,10 +85,7 @@ fun MainScreen(
             player(Modifier.weight(1f))
 
             ChatButton(
-                onClick = {
-                    Logger.onChatButtonClick()
-                    onChatClick()
-                },
+                onClick = onChatClick,
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
                     .padding(bottom = 16.dp),

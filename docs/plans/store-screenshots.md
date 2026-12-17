@@ -38,10 +38,11 @@ font.
 - **Logo hidden on #1.** In portrait the header logo hides while the default artwork shows
   (`PlayerContent`). In landscape it always shows. So every device is captured in **portrait**.
 - **Aurora on #1.** `WinterPlaceholder` starts on a random scene and changes it every 20 seconds.
-  The screenshot needs a fixed scene at a fixed scene time, so `Background` takes the placeholder
-  as a slot, and the test passes `WinterSceneContent(WinterScene.Aurora, time = { … })`. That skips
-  `rememberSceneTime()` and the 20-second loop, whose endless frame loops would keep Compose from
-  going idle.
+  The screenshot needs a fixed scene at a fixed scene time, so it draws
+  `WinterSceneContent(WinterScene.Aurora, time = { … })` straight into `MainScreen`'s `background`
+  slot, as the scene previews do. That skips `rememberSceneTime()` and the 20-second loop, whose
+  endless frame loops would keep Compose from going idle. The playing screenshots pass `Background`
+  with the demo artwork URI.
 - **Animations frozen.** The tests set `mainClock.autoAdvance = false` and advance the clock by a
   chosen amount before each capture:
   - The artwork drifts and tilts forever (`Artwork`). At time 0 it sits at its extreme (−6 dp,
@@ -131,7 +132,6 @@ behaviour changes; `MainActivity` keeps calling the wrappers.
   `buttonState`, `onPlayClick`. The stateless background is `Background` itself.
 - `ChatScreen` → a stateless overload taking `messages`, `pinnedMessage`, `inputText`, `canSend`,
   `containsProfanity`, `onTextChange`, `onSend`.
-- `Background` → a `placeholder` slot, defaulting to the random animated one.
 - The `ModalBottomSheet` in `BottomSheetScene` moves into `RouteBottomSheet`, which the screenshot
   test also uses, so the test's sheet stays the same as the app's.
 
@@ -167,7 +167,7 @@ Done once, by hand in the editor, and committed in `app-store-screenshots.json`:
 
 ### Running
 
-`./gradlew :app:recordRoborazziDebug --tests '*StoreScreenshotsTest*'` writes the captures.
+`./gradlew -PstoreScreenshots :app:recordRoborazziDebug --tests '*StoreScreenshotsTest*'` writes the captures.
 
 The tests are **not** part of `testDebugUnitTest` at first. The first run downloads Robolectric's
 Android jars and native runtime (hundreds of MB), PR runs can't write the Gradle cache, and without
@@ -210,8 +210,8 @@ GitHub's runners.
 
 Stacked, each compiling on its own:
 
-1. **Stateless screens.** Split `MainScreen`, `PlayerContent`, `ChatScreen`, share the bottom sheet,
-   and add the background's placeholder slot. No visible change.
+1. **Stateless screens.** Split `MainScreen`, `PlayerContent` and `ChatScreen`, and share the bottom
+   sheet. No visible change.
 2. **Screenshot tests.** Starts with the trial above. Dependencies and Gradle settings; the tests;
    placeholder data and artworks with TODOs; the first captures; the editor decks pointed at the new
    paths.

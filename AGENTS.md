@@ -141,7 +141,7 @@ Add code only for a reason you can state:
 
 ## Planning a change
 
-Plan before writing code when a change adds behaviour in more than one place, replaces a library, or depends on a server or the Firebase console. Agree each step with the user before going to the next. When you start from someone else's plan, such as one written for the iOS app, first agree which parts this app needs.
+Plan before writing code when a change adds behaviour in more than one place, replaces a library, or depends on a server or the Firebase console. Agree each step with the user before going to the next; in an unattended run, put the choices and your recommendation in the plan instead. When you start from someone else's plan, such as one written for the iOS app, first agree which parts this app needs.
 
 1. **List what the change touches:** every code path involved, and the library each one uses.
    - Example: the relay fallback touched four kinds of HTTP request made through three libraries. Seen side by side, it was clear that one OkHttp client with one interceptor could serve all four.
@@ -151,10 +151,42 @@ Plan before writing code when a change adds behaviour in more than one place, re
    - Say which constraints each design keeps.
 4. **Reproduce the failure as users see it** before designing a fix, with a local server, a device setting or a test.
    - Example: blocking in Russia turned out to let the stream start, then stall after about 16 KB, rather than refuse the connection.
-5. **Write the plan to a file and have another agent review it** before implementing. Put it in `docs/plans/<topic>.md`.
+5. **Write the plan to a file and have another agent review it** before implementing. Put it in `docs/plans/<topic>.md`, or in a comment on the issue when planning one with `plan-issue`.
 6. **Ship it as stacked PRs.** Shared setup goes in its own PR first, such as a dependency update or a new Remote Config parameter.
 
 ## Commits and pull requests
 
 - Each commit should compile on its own.
 - A PR description includes a test plan that separates the automated checks run from the device checks, and leaves unchecked anything not yet tested.
+
+## Agent workflow
+
+Issues and PRs go through these steps. The instructions for each are in `.claude/skills`.
+
+| Step | Started by | Skill |
+|---|---|---|
+| Plan | `plan` label, then `/plan <feedback>` comments on the issue | `plan-issue` |
+| Implement | `implement` label | `implement-issue` |
+| Review | a push to a PR that isn't a draft | `review-pr` |
+| Learn | weekly schedule | `weekly-lessons` |
+
+### Unattended runs
+
+When nobody is in the conversation to answer (`weekly-lessons` may change `.claude/`, tests, lint rules and this file without an issue):
+- Don't wait for approval. If something essential is unclear, comment on the issue with the question and stop.
+- Run these before opening a PR: the four Gradle tasks CI runs (see Commands).
+- Never delete or weaken a test to make it pass. If a test is wrong, say why in the PR.
+- Don't change `.github/`, `.claude/`, dependencies, signing, `google-services.json` or the app version unless the issue asks for it.
+- After 3 failed attempts at the same problem, open a draft PR that says what failed, and stop.
+- Never merge a PR or push to `main`.
+
+### Responding to review
+
+- Before changing code, read the PR description, the issue it links to and the latest "Plan vN" comment there. If a review comment conflicts with the plan, say so instead of changing it, unless the owner wrote it.
+- Before pushing a fix, run the checks listed under "Unattended runs" that you're able to run.
+- The repository owner's comments are decisions. If you disagree, say so once and wait for an answer.
+- Cloud sessions post under the owner's account. A comment marked as written by Claude Code isn't the owner's decision.
+- A reviewer agent's comments are suggestions. Check each one first, then fix it or reply with the reason it's wrong.
+- Fix only what the comment asks. Suggest other findings as a new issue.
+- For a bug, add a test that fails without the fix.
+- After 3 rounds of fixes, stop and summarize what is still open.

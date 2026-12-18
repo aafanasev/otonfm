@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This file provides guidance to coding agents, such as Claude Code and Codex, when working with code in this repository. `CLAUDE.md` imports it.
+This file provides guidance to coding agents, such as Claude Code and Codex, when working with code in this repository. `CLAUDE.md` imports it. If a change makes something in this file wrong, update it in the same PR.
 
 ## Overview
 
@@ -23,7 +23,7 @@ OTON FM is the Android app for a live radio station, built with Jetpack Compose,
 adb shell setprop log.tag.RadioPlayer DEBUG
 ```
 
-CI (`.github/workflows/ci.yml`) runs `testDebugUnitTest`, `lintDebug`, `assembleDebug`, and `minifyReleaseWithR8` on every PR, so all four must pass. `.github/workflows/apk-size.yml` comments on every PR with how much it changes the release APK and Play download size, and doesn't fail when they grow.
+CI (`.github/workflows/ci.yml`) runs `testDebugUnitTest`, `lintDebug`, `assembleDebug`, and `minifyReleaseWithR8` on every PR that changes the app or its build files, so all four must pass. `.github/workflows/apk-size.yml` comments on those PRs, except ones that change only tests, with how much it changes the release APK and Play download size, and doesn't fail when they grow. Both start only for the files in their `paths` lists: add a new module or build file there.
 
 ## Architecture
 
@@ -168,7 +168,7 @@ Issues and PRs go through these steps. The instructions for each are in `.claude
 | Plan | `plan` label, then `/plan <feedback>` comments on the issue | `plan-issue` |
 | Implement | `implement` label | `implement-issue` |
 | Review | a push to a PR that isn't a draft | `review-pr` |
-| Learn | weekly schedule | `weekly-lessons` |
+| Learn | Mondays at 3 PM in Seattle, or "Run workflow" in the Actions tab | `weekly-lessons` |
 
 ### Unattended runs
 

@@ -5,9 +5,20 @@ name: APK size
 # pull-requests: write permission.
 on:
   pull_request:
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
+    # An allowlist: a new build input outside these paths has to be added on purpose.
+    # Tests can't change the release APK.
+    paths:
+      - 'app/**'
+      - '!app/src/test/**'
+      - '!app/src/androidTest/**'
+      - 'gradle/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - '.github/workflows/apk-size.yml'
+      - '.github/scripts/apk-size-report.py'
 
 concurrency:
   group: apk-size-${{ github.event.pull_request.number }}

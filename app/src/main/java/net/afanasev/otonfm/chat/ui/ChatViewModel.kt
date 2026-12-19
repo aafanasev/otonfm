@@ -76,7 +76,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: Exception) {
                 slowSend.cancel()
                 Logger.logChatError("send", e)
-                _inputText.value = text
+                // Through updateInputText, so the profanity flag matches what the field shows.
+                updateInputText(restoredDraft(currentDraft = _inputText.value, failedText = text))
                 _canSend.value = true
                 Toast.makeText(
                     getApplication(),
@@ -93,3 +94,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         _containsProfanity.value = ProfanityFilter.containsProfanity(trimmed)
     }
 }
+
+/**
+ * What the input shows after a send fails. The field stays editable while the send waits, so a
+ * newer draft typed meanwhile is kept; the failed text comes back only into an empty field.
+ */
+internal fun restoredDraft(currentDraft: String, failedText: String): String =
+    if (currentDraft.isBlank()) failedText else currentDraft

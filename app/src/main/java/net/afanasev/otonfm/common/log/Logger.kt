@@ -58,10 +58,14 @@ object Logger {
         analytics.logEvent("no_email_client", null)
     }
 
-    fun logAdminStatusError(error: FirebaseFirestoreException) {
-        Log.e(TAG, "Admin status error", error)
+    /**
+     * @param code a Firestore error code such as PERMISSION_DENIED, or PARSE when the document
+     * has a field of the wrong type
+     */
+    fun logAdminStatusError(code: String, error: Throwable) {
+        Log.e(TAG, "Admin status error: $code", error)
         analytics.logEvent("admin_status_error", Bundle().apply {
-            putString("code", error.code.name)
+            putString("code", code)
         })
     }
 

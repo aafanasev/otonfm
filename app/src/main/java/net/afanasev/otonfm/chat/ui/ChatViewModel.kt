@@ -22,6 +22,12 @@ import net.afanasev.otonfm.common.log.Logger
 
 private const val SEND_TIMEOUT_MS = 15_000L
 
+/** The longest message, in characters. Longer input is cut while typing. */
+private const val MAX_MESSAGE_LENGTH = 500
+
+/** How long after a sent message the next one can be sent. */
+private const val SEND_COOLDOWN_MS = 10_000L
+
 class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     private val chatRepository = ChatRepository()
@@ -52,7 +58,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     fun sendMessage(uid: String, user: UserModel) {
         val text = _inputText.value.trim()
-        if (text.isEmpty() || text.length > 500) return
+        if (text.isEmpty() || text.length > MAX_MESSAGE_LENGTH) return
         if (ProfanityFilter.containsProfanity(text)) return
         if (!_canSend.value) return
         _inputText.value = ""
@@ -69,7 +75,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 chatRepository.sendMessage(text, uid, user)
                 slowSend.cancel()
                 Logger.onChatMessageSend(SystemClock.elapsedRealtime() - startedAt)
-                delay(10_000)
+                delay(SEND_COOLDOWN_MS)
                 _canSend.value = true
             } catch (e: CancellationException) {
                 throw e // the activity is gone: not a send failure
@@ -88,7 +94,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateInputText(text: String) {
-        val trimmed = text.take(500)
+        val trimmed = text.take(MAX_MESSAGE_LENGTH)
         _inputText.value = trimmed
         _containsProfanity.value = ProfanityFilter.containsProfanity(trimmed)
     }

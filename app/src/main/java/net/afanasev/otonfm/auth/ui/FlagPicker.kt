@@ -18,9 +18,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import net.afanasev.otonfm.common.ui.components.FlagIcon
+import net.afanasev.otonfm.common.ui.components.YAKUTIA_FLAG
 
 private val FLAGS = listOf(
-    "yakutia", // Sakha Republic (Yakutia)
+    YAKUTIA_FLAG, // Sakha Republic (Yakutia)
     "\uD83C\uDDF7\uD83C\uDDFA", // Russia
     "\uD83C\uDDF0\uD83C\uDDFF", // Kazakhstan
     "\uD83C\uDDFA\uD83C\uDDF8", // United States

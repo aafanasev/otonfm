@@ -54,8 +54,9 @@ jobs:
           since=$(date -u -d '8 days ago' +%Y-%m-%dT%H:%M:%SZ)
           get() { gh api --method GET --paginate "$@"; }
 
-          prs=$(get "$repo/pulls" -f state=closed -f per_page=100 --jq '.[] | "\(.number) \(.closed_at)"' \
-            | awk -v since="$since" '$2 >= since { print $1 }')
+          # Search finds the closed PRs directly, instead of paging through every closed PR.
+          prs=$(get search/issues -f per_page=100 --jq '.items[].number' \
+            -f q="repo:$GITHUB_REPOSITORY is:pr is:closed closed:>=$since")
           for n in $prs; do
             pr=$(gh api "$repo/pulls/$n")
             branch=$(jq -r .head.ref <<< "$pr")
@@ -68,7 +69,7 @@ jobs:
                 --jq '.workflow_runs[] | "- \(.created_at) \(.head_sha[:7]) \(.name) \(.html_url)"'
               printf '\n# Reviews and comments\n'
               get "$repo/pulls/$n/reviews" --jq '.[] | "## \(.user.login), \(.submitted_at), \(.state)\n\(.body)\n"'
-              get "$repo/issues/$n/comments" --jq '.[] | select(.body | startswith("<!-- apk-size-report -->") | not) | "## \(.user.login), \(.created_at)\n\(.body)\n"'
+              get "$repo/issues/$n/comments" --jq '.[] | select(.body | startswith("<!--") | not) | "## \(.user.login), \(.created_at)\n\(.body)\n"'
             } > "lessons/pr-$n.md"
           done
           get "$repo/pulls/comments" -f since="$(date -u -d '14 days ago' +%Y-%m-%dT%H:%M:%SZ)" \

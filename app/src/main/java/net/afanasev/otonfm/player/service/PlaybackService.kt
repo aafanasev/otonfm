@@ -131,6 +131,22 @@ class PlaybackService : MediaLibraryService() {
         ): ListenableFuture<MutableList<MediaItem>> =
             Futures.immediateFuture(MutableList(mediaItems.size) { stationItem() })
 
+        /**
+         * What a play command starts while the player is empty. The media notification can outlive
+         * the process, and its Play button then starts a new service in the foreground. Without an
+         * item that service never plays, so Media3 never calls startForeground and Android crashes
+         * the app with ForegroundServiceDidNotStartInTimeException.
+         */
+        @OptIn(UnstableApi::class) // Playback resumption is still marked unstable.
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            isForPlayback: Boolean,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> =
+            Futures.immediateFuture(
+                MediaSession.MediaItemsWithStartPosition(listOf(stationItem()), 0, C.TIME_UNSET),
+            )
+
         override fun onGetLibraryRoot(
             session: MediaLibrarySession,
             browser: MediaSession.ControllerInfo,

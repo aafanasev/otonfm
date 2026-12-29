@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import net.afanasev.otonfm.chat.data.MessageModel
 import net.afanasev.otonfm.chat.ui.components.ChatInputBar
 import net.afanasev.otonfm.chat.ui.components.MessageRow
 import net.afanasev.otonfm.chat.ui.components.PinnedMessageBanner
@@ -31,13 +32,35 @@ private val MinChatHeight = 240.dp
 
 @Composable
 fun ChatScreen(chatViewModel: ChatViewModel, onSend: () -> Unit) {
-    val listState = rememberLazyListState()
-
     val messages by chatViewModel.messages.collectAsStateWithLifecycle()
     val inputText by chatViewModel.inputText.collectAsStateWithLifecycle()
     val canSend by chatViewModel.canSend.collectAsStateWithLifecycle()
     val containsProfanity by chatViewModel.containsProfanity.collectAsStateWithLifecycle()
     val pinnedMessage by chatViewModel.pinnedMessage.collectAsStateWithLifecycle()
+
+    ChatScreen(
+        messages = messages,
+        pinnedMessage = pinnedMessage,
+        inputText = inputText,
+        canSend = canSend,
+        containsProfanity = containsProfanity,
+        onTextChange = chatViewModel::updateInputText,
+        onSend = onSend,
+    )
+}
+
+/** The chat drawn from plain values, so it can be shown without a [ChatViewModel]. */
+@Composable
+fun ChatScreen(
+    messages: List<MessageModel>,
+    pinnedMessage: MessageModel?,
+    inputText: String,
+    canSend: Boolean,
+    containsProfanity: Boolean,
+    onTextChange: (String) -> Unit,
+    onSend: () -> Unit,
+) {
+    val listState = rememberLazyListState()
 
     LaunchedEffect(messages.lastOrNull()?.id) {
         if (messages.isNotEmpty() && listState.firstVisibleItemIndex == 0) {
@@ -79,7 +102,7 @@ fun ChatScreen(chatViewModel: ChatViewModel, onSend: () -> Unit) {
             text = inputText,
             containsProfanity = containsProfanity,
             canSend = canSend,
-            onTextChange = chatViewModel::updateInputText,
+            onTextChange = onTextChange,
             onSend = onSend,
         )
     }

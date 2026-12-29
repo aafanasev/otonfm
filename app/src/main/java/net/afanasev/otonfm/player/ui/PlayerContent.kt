@@ -20,7 +20,9 @@ import net.afanasev.otonfm.player.ui.components.Background
 import net.afanasev.otonfm.player.ui.components.DEFAULT_ARTWORK_FADE_MS
 import net.afanasev.otonfm.player.ui.components.LandscapeContent
 import net.afanasev.otonfm.player.ui.components.Logo
+import net.afanasev.otonfm.player.ui.components.PlayerButtonState
 import net.afanasev.otonfm.player.ui.components.PortraitContent
+import net.afanasev.otonfm.player.ui.components.TrackTitle
 
 /** How far below its place the header logo starts when it appears. */
 private val LOGO_RISE = 16.dp
@@ -48,6 +50,29 @@ fun PlayerContent(
     val title by viewModel.title.collectAsStateWithLifecycle()
     val nextTrackTitle by viewModel.nextTrackTitle.collectAsStateWithLifecycle()
     val buttonState by viewModel.buttonState.collectAsStateWithLifecycle()
+
+    PlayerContent(
+        artworkUri = artwork,
+        title = title,
+        nextTrackTitle = nextTrackTitle,
+        buttonState = buttonState,
+        onPlayClick = viewModel::playPause,
+        isDarkMode = isDarkMode,
+        modifier = modifier,
+    )
+}
+
+/** The player drawn from plain values, so it can be shown without a [PlayerViewModel]. */
+@Composable
+fun PlayerContent(
+    artworkUri: String?,
+    title: TrackTitle,
+    nextTrackTitle: String,
+    buttonState: PlayerButtonState,
+    onPlayClick: () -> Unit,
+    isDarkMode: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val nextTrackPrefix = stringResource(R.string.player_next_track_prefix)
 
@@ -57,7 +82,7 @@ fun PlayerContent(
     // way when the artwork falls back to the default. The exit easing mirrors the enter easing,
     // so hiding plays the showing motion in reverse. In landscape the two sit side by side, so the
     // header logo always shows.
-    val showLogo = isLandscape || artwork != null
+    val showLogo = isLandscape || artworkUri != null
     val logoProgress by animateFloatAsState(
         targetValue = if (showLogo) 1f else 0f,
         animationSpec = tween(
@@ -82,8 +107,8 @@ fun PlayerContent(
             title = title,
             nextTrackTitle = nextTrackTitle,
             buttonState = buttonState,
-            artworkUri = artwork,
-            onPlayClick = viewModel::playPause,
+            artworkUri = artworkUri,
+            onPlayClick = onPlayClick,
             logo = logo,
             nextTrackPrefix = nextTrackPrefix,
             modifier = modifier.fillMaxHeight(),
@@ -93,8 +118,8 @@ fun PlayerContent(
             title = title,
             nextTrackTitle = nextTrackTitle,
             buttonState = buttonState,
-            artworkUri = artwork,
-            onPlayClick = viewModel::playPause,
+            artworkUri = artworkUri,
+            onPlayClick = onPlayClick,
             logo = logo,
             nextTrackPrefix = nextTrackPrefix,
             modifier = modifier.fillMaxWidth(),

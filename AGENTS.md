@@ -117,6 +117,7 @@ Event parameters must be stable codes:
 
 ## UI
 
+- A screen that reads a ViewModel, such as `PlayerContent`, is a thin wrapper around a stateless overload of the same name that takes plain values. Keep ViewModel reads in the wrapper; previews and the store screenshots (`docs/plans/store-screenshots.md`) draw the stateless overload.
 - Shared components such as `Pill` and `MarqueeText` live in `common/ui/components`. Reuse them instead of building another capsule or scrolling text.
 - While there's no artwork, the player background shows the winter scenes in `player/ui/components/background/winter`, which rotate every 20 seconds. The older gradients stay in the code; `WINTER_SCENES` in `Background.kt` switches back to them. Scenes draw positions as functions of time and read the clock only while drawing, so frames redraw without recomposing.
 - The system bar icons and scrims follow the app's theme, not the system's dark mode. `MainActivity` gives `enableEdgeToEdge` `SystemBarStyle.auto` styles that read the theme, and applies them again when it changes.

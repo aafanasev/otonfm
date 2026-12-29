@@ -131,6 +131,7 @@ Event parameters must be stable codes:
 ### Store screenshots
 
 - `StoreScreenshotsTest` draws the stateless screens on the JVM with Robolectric and Roborazzi, from the demo values in `StoreScreenshotData`. It writes straight into `tools/store-screenshots/public/screenshots/android`, which the store screenshot editor reads.
+- `npm run export:android` in `tools/store-screenshots` frames and captions them, and writes the images to upload to `media/play-store-<versionName>`.
 - They're off without `-PstoreScreenshots`, so `testDebugUnitTest` and CI skip them. With it, only they run.
 - Record them on Linux: a Mac renders slightly differently, which would change every image.
 - The test clock doesn't advance by itself, because the artwork's drift never ends. Coil's crossfade ignores that clock, so the test's image interceptor skips it.

@@ -25,13 +25,32 @@ internal class BottomSheetScene<T : Any>(
     override val entries: List<NavEntry<T>> = listOf(entry)
 
     override val content: @Composable (() -> Unit) = {
-        ModalBottomSheet(
+        RouteBottomSheet(
             onDismissRequest = onBack,
             properties = modalBottomSheetProperties,
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         ) {
             entry.Content()
         }
+    }
+}
+
+/**
+ * The sheet a [BottomSheetScene] shows its entry in. The store screenshots draw the chat in it too,
+ * so they show the same sheet as the app.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun RouteBottomSheet(
+    onDismissRequest: () -> Unit,
+    properties: ModalBottomSheetProperties = ModalBottomSheetProperties(),
+    content: @Composable () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        properties = properties,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        content()
     }
 }
 

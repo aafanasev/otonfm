@@ -19,6 +19,9 @@ OTON FM is the Android app for a live radio station, built with Jetpack Compose,
 ./gradlew :app:testDebugUnitTest --tests 'net.afanasev.otonfm.player.fsm.PlayerReducerTest'
 ./gradlew :app:testDebugUnitTest --tests '*PlayerReducerTest.starts Idle*'
 
+# Record the Play Store screenshots, with no emulator. Needs JDK 21
+./gradlew -PstoreScreenshots :app:recordRoborazziDebug
+
 # Log every player state transition to logcat under the RadioPlayer tag
 adb shell setprop log.tag.RadioPlayer DEBUG
 ```
@@ -124,6 +127,13 @@ Event parameters must be stable codes:
 - Play Console warns that the app uses deprecated edge-to-edge APIs (`setStatusBarColor`, `setNavigationBarColor`, `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES`). androidx's own `enableEdgeToEdge()` makes those calls, and `WindowCompat.enableEdgeToEdge` makes the same ones, so the warning stays.
 - Use theme colors and `MaterialTheme.typography` styles, not hard-coded colors or `sp` sizes. Screens change only the font weight of a style.
 - The app font is Montserrat (`common/ui/style/Type.kt`). A replacement font must cover the Sakha letters ҕ ҥ һ ө ү ӈ, as well as Russian.
+
+### Store screenshots
+
+- `StoreScreenshotsTest` draws the stateless screens on the JVM with Robolectric and Roborazzi, from the demo values in `StoreScreenshotData`. It writes straight into `tools/store-screenshots/public/screenshots/android`, which the store screenshot editor reads.
+- They're off without `-PstoreScreenshots`, so `testDebugUnitTest` and CI skip them. With it, only they run.
+- Record them on Linux: a Mac renders slightly differently, which would change every image.
+- The test clock doesn't advance by itself, because the artwork's drift never ends. Coil's crossfade ignores that clock, so the test's image interceptor skips it.
 
 ## Strings
 

@@ -84,7 +84,7 @@
           "ru": "Отону ыспыттыы тэнийбит Саха дьонугар",
           "en": "Live radio.\nOne tap away."
         },
-        "screenshot": "/screenshots/android/phone/01.png"
+        "screenshot": "/screenshots/android/phone/{locale}/01-idle.png"
       },
       {
         "id": "otonfm_2",
@@ -97,7 +97,7 @@
           "ru": " Күҥҥэ 24 чаас",
           "en": "Know what's\nplaying next."
         },
-        "screenshot": "/screenshots/android/phone/02.png"
+        "screenshot": "/screenshots/android/phone/{locale}/02-playing-sakha.png"
       },
       {
         "id": "otonfm_3",
@@ -110,7 +110,7 @@
           "ru": "Сахалыы уонна\nомуктуу ырыа",
           "en": "Sakha hits.\nAll day long."
         },
-        "screenshot": "/screenshots/android/phone/03.png",
+        "screenshot": "/screenshots/android/phone/{locale}/03-playing-english.png",
         "transforms": {
           "caption": {
             "x": 86.39995475769047,
@@ -123,19 +123,6 @@
         }
       },
       {
-        "id": "otonfm_4",
-        "layout": "device-bottom",
-        "label": {
-          "en": "ARTWORK",
-          "ru": "Араас ырыа"
-        },
-        "headline": {
-          "ru": "Билигин уонна\nурукку ырыалар",
-          "en": "Every track.\nWith its cover."
-        },
-        "screenshot": "/screenshots/android/phone/04.png"
-      },
-      {
         "id": "otonfm_5",
         "layout": "hero",
         "label": {
@@ -146,7 +133,7 @@
           "ru": "Ирэ-хоро\nкэпсэтии",
           "en": "Listeners\nfrom everywhere."
         },
-        "screenshot": "/screenshots/android/phone/05.png"
+        "screenshot": "/screenshots/android/phone/{locale}/04-chat.png"
       }
     ],
     "ipad": [
@@ -368,23 +355,27 @@
         "id": "s_mx19vwp1_s",
         "layout": "hero",
         "label": {
-          "en": "MEET YOUR APP"
+          "ru": "OTON FM",
+          "en": "OTON FM"
         },
         "headline": {
-          "en": "Pocket-sized\npower."
+          "ru": "Отону ыспыттыы тэнийбит Саха дьонугар",
+          "en": "Live radio.\nOne tap away."
         },
-        "screenshot": ""
+        "screenshot": "/screenshots/android/tablet7/{locale}/01-idle.png"
       },
       {
         "id": "s_mx19vwp1_t",
-        "layout": "split-landscape",
+        "layout": "device-bottom",
         "label": {
-          "en": "FEATURE 01"
+          "ru": "ПРЯМОЙ ЭФИР",
+          "en": "NOW PLAYING"
         },
         "headline": {
-          "en": "Wide canvas,\nbigger ideas."
+          "ru": " Күҥҥэ 24 чаас",
+          "en": "On air 24/7."
         },
-        "screenshot": ""
+        "screenshot": "/screenshots/android/tablet7/{locale}/02-playing-sakha.png"
       }
     ],
     "android-10": [
@@ -392,23 +383,27 @@
         "id": "s_mx19vwp1_u",
         "layout": "hero",
         "label": {
-          "en": "MEET YOUR APP"
+          "ru": "OTON FM",
+          "en": "OTON FM"
         },
         "headline": {
-          "en": "Made for\nthe big screen."
+          "ru": "Отону ыспыттыы тэнийбит Саха дьонугар",
+          "en": "Live radio.\nOne tap away."
         },
-        "screenshot": ""
+        "screenshot": "/screenshots/android/tablet10/{locale}/01-idle.png"
       },
       {
         "id": "s_mx19vwp1_v",
-        "layout": "split-landscape",
+        "layout": "device-bottom",
         "label": {
-          "en": "FEATURE 01"
+          "ru": "ПРЯМОЙ ЭФИР",
+          "en": "NOW PLAYING"
         },
         "headline": {
-          "en": "Wide canvas,\nbigger ideas."
+          "ru": " Күҥҥэ 24 чаас",
+          "en": "On air 24/7."
         },
-        "screenshot": ""
+        "screenshot": "/screenshots/android/tablet10/{locale}/02-playing-sakha.png"
       }
     ],
     "feature-graphic": [

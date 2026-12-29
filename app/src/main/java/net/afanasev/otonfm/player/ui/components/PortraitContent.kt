@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,15 +25,22 @@ fun PortraitContent(
     nextTrackPrefix: String = "Next",
 ) {
     Column(
-        modifier = modifier,
+        // Keeps the play button off the chat button when the player fills the height. Equal at both
+        // ends, so it doesn't move a player that has room to spare.
+        modifier = modifier.padding(vertical = 12.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         logo()
         Spacer(modifier = Modifier.height(24.dp))
+        // Measured last, so on a screen too short for everything the artwork shrinks, not the play
+        // button below it. wrapContentWidth lets it be narrower than 90% and stay centered.
         Artwork(
             artworkUri = artworkUri,
-            modifier = Modifier.fillMaxWidth(0.9f),
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .fillMaxWidth(0.9f)
+                .wrapContentWidth(),
         )
         Spacer(modifier = Modifier.height(24.dp))
         Title(

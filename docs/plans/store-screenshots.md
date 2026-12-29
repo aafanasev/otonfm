@@ -83,9 +83,6 @@ All of these work:
 - **Montserrat, the Sakha letters and emoji render.**
 - **The same images on every run.** Two recordings on one machine were identical, byte for byte.
 
-They also showed a layout problem in the app: in portrait on a 7" tablet the player doesn't fit, so
-the play button is squashed. The `tablet7` captures can't be used until that's fixed.
-
 ### Setup
 
 - **Dependencies:** Roborazzi (1.82.0, the Gradle plugin and `roborazzi`), Robolectric (4.18.1) and

@@ -182,18 +182,20 @@ The editor exports only from the browser, and only the deck that is open (`state
 current orientation. Switching decks in the UI also autosaves over `app-store-screenshots.json`. So
 the script works like `tests/targets.e2e.ts`:
 
-1. Build and start the editor (`npm run build && npm run start`).
+1. Start the built editor.
 2. In headless Chromium (Playwright, a dev dependency), intercept `/api/project`: serve the
    committed project with `device` set to `android`, then `android-7`, then `android-10`, and drop
    every save.
 3. Click **Export bundle** for each and save the zip. Its paths are
-   `android/<device>/<WxH>/<locale>/NN-<layout>.png`.
-4. Unzip into `media/play-store-<version>/`, renaming the files to the screenshot names.
+   `android/<device>/<WxH>/<locale>/NN-<layout>.png`. Any error or warning from the editor, such as a
+   missing screenshot, fails the script.
+4. Write the images to `media/play-store-<versionName>/<locale>/<device folder>/`, named after the
+   captures they show.
 
-Run as `npm run export:android`. The editor was scaffolded from a template, so the script is a new
-file in `scripts/` and doesn't change the editor's own code. The build fetches the Inter font from
-Google Fonts (`next/font/google`), and Playwright needs Chromium installed; both are available on
-GitHub's runners.
+Run as `npm run export:android`, which builds the editor first. The editor was scaffolded from a
+template, so the script is a new file in `scripts/` and doesn't change the editor's own code. The
+build fetches the Inter font from Google Fonts (`next/font/google`), and Playwright needs Chromium
+installed; both are available on GitHub's runners.
 
 ### Workflow
 

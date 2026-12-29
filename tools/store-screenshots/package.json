@@ -9,6 +9,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "export:android": "next build && node scripts/export-android.mjs",
     "typecheck": "tsc --noEmit",
     "test:e2e": "E2E_TELEMETRY_DISABLED=1 e2e run",
     "test:e2e:list": "E2E_TELEMETRY_DISABLED=1 e2e list",

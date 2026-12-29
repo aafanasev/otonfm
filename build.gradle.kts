@@ -15,4 +15,5 @@ plugins {
     alias(libs.plugins.firebase) apply false
     alias(libs.plugins.crashlytics) apply false
     alias(libs.plugins.sekret) apply false
+    alias(libs.plugins.roborazzi) apply false
 }

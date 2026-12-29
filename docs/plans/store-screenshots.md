@@ -47,9 +47,9 @@ font.
   chosen amount before each capture:
   - The artwork drifts and tilts forever (`Artwork`). At time 0 it sits at its extreme (−6 dp,
     −1.5°), so the capture time is picked where it looks level.
-  - Coil's `crossfade(true)` and the bottom sheet's slide-in must have finished.
-  - `MarqueeText` starts scrolling long titles after about 1.2 s, so the total advance stays below
-    that, or the demo titles are short enough not to scroll.
+  - The bottom sheet's slide-in must have finished.
+  - `MarqueeText` starts scrolling long titles after about 1.2 s, and the capture is at 2.75 s, so the
+    demo titles are short enough not to scroll.
 - **Status bar space.** Robolectric draws no system bars and gives no insets, so the top bar would
   sit under the frame's camera. The tests pad the top by a status bar's height (24 dp).
 
@@ -70,34 +70,35 @@ Three ways were considered:
 - `captureScreenRoboImage()` captures every window, including the bottom sheet's.
 - No system bars are drawn; the editor puts each capture in a device frame.
 
-### To try before PR 2
+### Tried in PR 2
 
-These are expected to work but haven't been run here. A short trial (one test, one device) checks
-them first:
+All of these work:
 
-- **Blur and shadows.** `Modifier.blur` uses `RenderEffect`, and it and elevation shadows need
-  Robolectric's hardware rendering (`robolectric.pixelCopyRenderMode=hardware`). Without it the
-  artwork background comes out unblurred.
+- **Blur and shadows**, with Robolectric's hardware rendering
+  (`robolectric.pixelCopyRenderMode=hardware`). On SDK 34 the blur darkens the edges of the
+  background, unlike a real device. On SDK 36 it doesn't.
 - **`captureScreenRoboImage()` includes the `ModalBottomSheet` window and its scrim.**
 - **Firebase stays off.** The tests use `@Config(application = Application::class)`, so
-  `OtonFmApplication` doesn't start Remote Config. `FirebaseInitProvider` may still run from the
-  manifest; none of these composables touch Firebase, so it should be harmless.
-- **Montserrat and the Sakha letters render.**
+  `OtonFmApplication` doesn't start Remote Config.
+- **Montserrat, the Sakha letters and emoji render.**
+- **The same images on every run.** Two recordings on one machine were identical, byte for byte.
+
+They also showed a layout problem in the app: in portrait on a 7" tablet the player doesn't fit, so
+the play button is squashed. The `tablet7` captures can't be used until that's fixed.
 
 ### Setup
 
-- **Dependencies:** Roborazzi (1.82.0, the Gradle plugin and `roborazzi-compose`), Robolectric
-  (4.18.1), `ui-test-junit4` for `testImplementation` (today it's only `androidTestImplementation`)
-  and `coil-test`. Coil is on 3.6.3 and `coil-test` on 3.7.0, so Coil is bumped with it.
+- **Dependencies:** Roborazzi (1.82.0, the Gradle plugin and `roborazzi`), Robolectric (4.18.1) and
+  `ui-test-junit4` for `testImplementation`.
 - **Gradle:** `testOptions.unitTests.isIncludeAndroidResources = true`, so Robolectric loads fonts,
   strings and drawables; a test `maxHeapSize` of about 2 GB.
-- **SDK and JDK:** Robolectric runs at `targetSdk` (36) by default, and SDK 35 and later need JDK
-  21, while CI uses 17. The tests pin `sdk = 34` in `app/src/test/resources/robolectric.properties`,
-  so CI keeps JDK 17. The layouts don't depend on the SDK level.
+- **SDK and JDK:** the tests pin `sdk=36`, the `targetSdk`, in
+  `app/src/test/resources/robolectric.properties`. SDK 35 and later need JDK 21. `ci.yml` keeps JDK
+  17, because it skips these tests; the workflow in PR 4 uses 21.
 - **Images:** the tests have no `SingletonImageLoader.Factory` (the plain `Application`), so they
-  set an `ImageLoader` with `FakeImageLoaderEngine` through `SingletonImageLoader.setUnsafe`, with
-  an immediate dispatcher so images are in place before the capture. It maps the demo URIs to the
-  test images; nothing touches the network.
+  set an `ImageLoader` through `SingletonImageLoader.setUnsafe`, with an interceptor that answers
+  with the test images. It reports them as coming from the memory cache, so Coil skips its
+  crossfade, which runs on the real clock. Nothing touches the network.
 - **Device × locale:** `@Config` can't be parameterized and the compose rule starts its activity
   before `@Before`. A rule chained before the compose rule calls
   `RuntimeEnvironment.setQualifiers` for each case, with `port` in the qualifiers, because
@@ -145,7 +146,7 @@ app/src/test/java/net/afanasev/otonfm/screenshots/
     StoreScreenshotsTest.kt     one test per screenshot, run for each device and locale
     StoreScreenshotData.kt      the demo values, with TODO(store-screenshots) placeholders
 app/src/test/resources/
-    robolectric.properties      sdk=34
+    robolectric.properties      sdk=36
     store-screenshots/artwork-light.png, artwork-dark.png   (placeholders until supplied)
 
 tools/store-screenshots/public/screenshots/android/{phone,tablet7,tablet10}/{ru,en}/NN-name.png
@@ -167,7 +168,8 @@ Done once, by hand in the editor, and committed in `app-store-screenshots.json`:
 
 ### Running
 
-`./gradlew -PstoreScreenshots :app:recordRoborazziDebug --tests '*StoreScreenshotsTest*'` writes the captures.
+`./gradlew -PstoreScreenshots :app:recordRoborazziDebug` writes the captures. With the property, only
+the screenshot tests run.
 
 The tests are **not** part of `testDebugUnitTest` at first. The first run downloads Robolectric's
 Android jars and native runtime (hundreds of MB), PR runs can't write the Gradle cache, and without
@@ -198,7 +200,7 @@ GitHub's runners.
 `.github/workflows/store-screenshots.yml`:
 
 - Triggers: `workflow_dispatch` (any branch, before tagging) and `release: published`.
-- Steps: JDK 17 and Gradle as in `ci.yml` → record the screenshots → Node 20, `npm ci`,
+- Steps: JDK 21, and Gradle as in `ci.yml` → record the screenshots → Node 20, `npm ci`,
   `npx playwright install chromium` → the export → upload the raw and exported images as one
   artifact.
 - On a release, also attach the zip to the release (`gh release upload` with `GH_TOKEN`, and
@@ -212,7 +214,7 @@ Stacked, each compiling on its own:
 
 1. **Stateless screens.** Split `MainScreen`, `PlayerContent` and `ChatScreen`, and share the bottom
    sheet. No visible change.
-2. **Screenshot tests.** Starts with the trial above. Dependencies and Gradle settings; the tests;
+2. **Screenshot tests.** Dependencies and Gradle settings; the tests;
    placeholder data and artworks with TODOs; the first captures; the editor decks pointed at the new
    paths.
 3. **Editor export script.**

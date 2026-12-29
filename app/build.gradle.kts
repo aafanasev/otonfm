@@ -5,7 +5,14 @@ plugins {
     alias(libs.plugins.firebase)
     alias(libs.plugins.crashlytics)
     alias(libs.plugins.sekret)
+    alias(libs.plugins.roborazzi)
 }
+
+/**
+ * Whether to run the store screenshot tests, and only them. They're off by default: they download
+ * hundreds of MB of Robolectric's Android jars, and check nothing unless they record.
+ */
+val storeScreenshots = providers.gradleProperty("storeScreenshots").isPresent
 
 android {
     namespace = "net.afanasev.otonfm"
@@ -43,7 +50,25 @@ android {
     testOptions {
         // PlaybackException reads SystemClock in its constructor; let reducer tests build one.
         unitTests.isReturnDefaultValues = true
+        // Robolectric loads the fonts, strings and drawables for the store screenshots.
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            if (storeScreenshots) {
+                it.include("**/screenshots/**")
+                it.maxHeapSize = "2g"
+                // Draws blur and elevation shadows, which the default software rendering skips.
+                it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+            } else {
+                it.exclude("**/screenshots/**")
+            }
+        }
     }
+}
+
+roborazzi {
+    // The store screenshot editor reads them from here.
+    outputDir = rootProject.layout.projectDirectory
+        .dir("tools/store-screenshots/public/screenshots/android")
 }
 
 dependencies {
@@ -77,6 +102,10 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver3)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
 
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

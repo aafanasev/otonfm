@@ -198,12 +198,13 @@ installed; both are available on GitHub's runners.
 
 `.github/workflows/store-screenshots.yml`:
 
-- Triggers: `workflow_dispatch` (any branch, before tagging) and `release: published`.
-- Steps: JDK 21, and Gradle as in `ci.yml` → record the screenshots → Node 20, `npm ci`,
+- Triggers: `workflow_dispatch` (any branch, before tagging), `release: published`, and pull requests
+  that change the workflow or the export script.
+- Steps: JDK 21, and Gradle as in `ci.yml` → record the screenshots → Node 22, `npm ci`,
   `npx playwright install chromium` → the export → upload the raw and exported images as one
   artifact.
-- On a release, also attach the zip to the release (`gh release upload` with `GH_TOKEN`, and
-  `contents: write`).
+- On a release, a second job attaches the same images to the release as `store-screenshots.zip`. Only
+  that job has `contents: write`.
 - It doesn't commit anything back. Updating the committed captures stays a normal PR, made from the
   workflow's artifact.
 

@@ -1,0 +1,91 @@
+name: Store screenshots
+
+# Draws the Play Store screenshots and frames them, see docs/plans/store-screenshots.md. It commits
+# nothing: the images are in the run's artifact, and on the release when a release started it.
+on:
+  # By hand, on any branch, to see them before tagging a release.
+  workflow_dispatch:
+  release:
+    types: [published]
+  # A broken workflow would otherwise only show at the next release.
+  pull_request:
+    paths:
+      - '.github/workflows/store-screenshots.yml'
+      - 'tools/store-screenshots/scripts/**'
+
+concurrency:
+  group: store-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # Robolectric needs 21 to draw SDK 36.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          # ci.yml writes the cache.
+          cache-read-only: true
+
+      - name: Record the screenshots
+        run: ./gradlew -PstoreScreenshots :app:recordRoborazziDebug
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/store-screenshots/package-lock.json
+
+      - name: Frame them
+        id: export
+        working-directory: tools/store-screenshots
+        run: |
+          npm ci
+          npx playwright install chromium
+          npm run export:android
+          # Where the script puts them. The other media/play-store-* folders are earlier releases.
+          version=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' ../../app/build.gradle.kts)
+          echo "dir=media/play-store-$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store-screenshots
+          path: |
+            ${{ steps.export.outputs.dir }}/
+            tools/store-screenshots/public/screenshots/android/
+          if-no-files-found: error
+
+  # A job of its own, so that only it can write to the repository.
+  attach:
+    if: github.event_name == 'release'
+    needs: screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: store-screenshots
+          path: store-screenshots
+
+      - name: Attach them to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          zip -qr store-screenshots.zip store-screenshots
+          gh release upload "$TAG" store-screenshots.zip --clobber --repo "$GITHUB_REPOSITORY"

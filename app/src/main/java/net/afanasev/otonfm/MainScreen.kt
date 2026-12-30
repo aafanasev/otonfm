@@ -17,7 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.afanasev.otonfm.adminstatus.data.AdminStatusModel
 import net.afanasev.otonfm.adminstatus.ui.AdminStatusBar
 import net.afanasev.otonfm.adminstatus.ui.AdminStatusViewModel
-import net.afanasev.otonfm.chat.ui.components.ChatButton
+import net.afanasev.otonfm.chat.ui.components.ChatBar
 import net.afanasev.otonfm.common.log.Logger
 import net.afanasev.otonfm.menu.MenuButton
 import net.afanasev.otonfm.player.ui.PlayerBackground
@@ -49,10 +49,11 @@ fun MainScreen(
         } else {
             null
         },
-        player = { modifier ->
+        player = { modifier, footer ->
             PlayerContent(
                 viewModel = playerViewModel,
                 isDarkMode = isDarkMode,
+                footer = footer,
                 modifier = modifier,
             )
         },
@@ -61,7 +62,8 @@ fun MainScreen(
 
 /**
  * The home screen drawn from plain values and slots, so it can be shown without ViewModels.
- * [background] is null when the theme doesn't draw one.
+ * [background] is null when the theme doesn't draw one. [player] is given the chat bar to place,
+ * because where it fits depends on the player's layout.
  */
 @Composable
 fun MainScreen(
@@ -70,7 +72,7 @@ fun MainScreen(
     onMenuClick: () -> Unit,
     onChatClick: () -> Unit,
     background: (@Composable (Modifier) -> Unit)?,
-    player: @Composable (Modifier) -> Unit,
+    player: @Composable (modifier: Modifier, footer: @Composable () -> Unit) -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         background?.invoke(Modifier.fillMaxSize())
@@ -82,14 +84,13 @@ fun MainScreen(
                 onMenuClick = onMenuClick,
             )
 
-            player(Modifier.weight(1f))
-
-            ChatButton(
-                onClick = onChatClick,
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .padding(bottom = 16.dp),
-            )
+            player(Modifier.weight(1f)) {
+                ChatBar(
+                    onClick = onChatClick,
+                    modifier = Modifier
+                        .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 12.dp),
+                )
+            }
         }
     }
 }

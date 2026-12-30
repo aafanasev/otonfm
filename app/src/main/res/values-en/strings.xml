@@ -21,7 +21,8 @@
 
     <string name="notification_channel_general">General</string>
 
-    <string name="chat_button_label">Chat</string>
+    <string name="chat_bar_title">Chat</string>
+    <string name="chat_bar_subtitle">Talk with other listeners</string>
     <string name="chat_send">Send</string>
     <string name="chat_input_hint">Write a message…</string>
     <string name="chat_sign_in_error">Sign-in failed. Please try again.</string>

@@ -19,8 +19,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /**
- * A translucent, clickable capsule for short labels over the player, such as the admin status and
- * the chat button. Text and icons inside take [contentColor] and the label text style.
+ * A translucent, clickable capsule for short labels over the player, such as the admin status.
+ * Text and icons inside take [contentColor] and the label text style.
  */
 @Composable
 fun Pill(

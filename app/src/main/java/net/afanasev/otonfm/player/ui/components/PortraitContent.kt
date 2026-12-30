@@ -25,7 +25,7 @@ fun PortraitContent(
     nextTrackPrefix: String = "Next",
 ) {
     Column(
-        // Keeps the play button off the chat button when the player fills the height. Equal at both
+        // Keeps the play button off the chat bar when the player fills the height. Equal at both
         // ends, so it doesn't move a player that has room to spare.
         modifier = modifier.padding(vertical = 12.dp),
         verticalArrangement = Arrangement.Center,

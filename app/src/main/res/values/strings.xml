@@ -23,7 +23,8 @@
 
     <string name="notification_channel_general">Общие</string>
 
-    <string name="chat_button_label">Чат</string>
+    <string name="chat_bar_title">Чат</string>
+    <string name="chat_bar_subtitle">Ирэ-хоро кэпсэтии</string>
     <string name="chat_send">Отправить</string>
     <string name="chat_input_hint">Написать сообщение…</string>
     <string name="chat_sign_in_error">Не удалось войти. Попробуйте ещё раз.</string>

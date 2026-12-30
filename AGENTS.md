@@ -43,7 +43,7 @@ Top-level packages are independent features. Keep dependencies pointing this way
 ```
 
 - Features must not import each other. The only exception is `chat` → `auth.data`, for `UserModel` and the `users` collection.
-- `MainActivity` owns navigation and connects features through callbacks. `MainScreen` assembles the home screen from the top bar, player, and chat button.
+- `MainActivity` owns navigation and connects features through callbacks. `MainScreen` assembles the home screen from the top bar, player, and chat bar.
 - Features must not import `MainActivity` or `MainRoutes`. Services open the app with `getLaunchIntentForPackage`.
 - `common` must not import any feature.
 

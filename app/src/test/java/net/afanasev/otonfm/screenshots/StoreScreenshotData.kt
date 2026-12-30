@@ -1,6 +1,7 @@
 package net.afanasev.otonfm.screenshots
 
 import net.afanasev.otonfm.chat.data.MessageModel
+import net.afanasev.otonfm.chat.data.MessageType
 import net.afanasev.otonfm.player.ui.components.TrackTitle
 
 /** What a store screenshot of the playing screen shows. */
@@ -12,34 +13,54 @@ internal class DemoTrack(
     val nextTrackTitle: String,
 )
 
-/** The values the store screenshots are drawn from, the same in every locale. */
+/**
+ * The values the store screenshots are drawn from, the same in every locale. The text comes from the
+ * phone screenshots that were on Google Play in December 2026 (`media/screenshots-v2`).
+ */
 internal object StoreScreenshotData {
 
-    // TODO(store-screenshots): the Sakha track, its next track, and a light artwork.
+    // TODO(store-screenshots): a light artwork.
     val sakhaTrack = DemoTrack(
         artwork = "artwork-light.png",
-        title = TrackTitle.parse("Дайаана - Үрдүккэ көттөрбүн"),
+        title = TrackTitle.parse("Айса - Ханна баарый"),
         nextTrackTitle = "OTON FM - Ырыа-тойук",
     )
 
-    // TODO(store-screenshots): the English track, its next track, and a dark artwork.
+    // TODO(store-screenshots): a dark artwork.
     val englishTrack = DemoTrack(
         artwork = "artwork-dark.png",
-        title = TrackTitle.parse("Massive Attack - Teardrop"),
-        nextTrackTitle = "Portishead - Glory Box",
+        title = TrackTitle.parse("Electric Guest - 24-7"),
+        nextTrackTitle = "Tinashe - Nasty",
     )
 
-    // TODO(store-screenshots): the chat messages, oldest first. Authors use the yakutia flag, which
-    //  is a drawable: the other flags are emoji, which may not draw here.
+    /**
+     * Oldest first, spelled as the listeners wrote them, and only as many as fit the sheet. An emoji
+     * newer than Robolectric's font, such as the smiling face with a tear, draws as an empty box.
+     */
     val chatMessages = listOf(
-        message("Айаал", "Дорообо! 👋"),
-        message("Сардаана", "Үтүө киэһэнэн!"),
-        message("Нюргун", "Бэрт ырыа"),
-        message("Туйаара", "Привет из Якутска!"),
-        message("Айаал", "Всем хорошего вечера"),
-        message("Сардаана", "Махтал, OTON FM!"),
+        message("Mi", "yakutia", "Лена торообут куннунэн э5эрдэ!"),
+        message("Кэбээйи", "yakutia", "Кэбээйилэргэ уруй айхал"),
+        message("Declanq", "yakutia", "отон фм ханнык частота баар радиога"),
+        message("OTON FM STUDIO", "🇺🇸", "Дорообо, биһигини интернеккэ эрэ истиэххэ сөп"),
+        message("Smokey", "🇨🇦", "👋"),
+        message("Smokey", "🇨🇦", "тута иһиккитин сууйа сылдьын😁"),
+        message("OTON FM STUDIO", "🇺🇸", "Thanksgiving саҕаланна!"),
+        message("LOS ANGELES STUDIO", "🇺🇸", "🦃🦃🦃"),
+        message("Мирослав", "🇰🇿", "Бырааьынньыгынан✨"),
+        message(
+            "Мирослав",
+            "🇰🇿",
+            "Олимпия - сана ырыатын холбуоххут? 🙏🏻 Чао бомбито игин диэн тыллаах, не Дьукээбил😅",
+        ),
+        message("Мирослав", "🇰🇿", "Махтал!"),
+        announcement("Дорообо, билигин көрдүөм, баар быһылаах этэ"),
+        announcement("Сотору кэлиэ 🙌"),
     ).mapIndexed { index, message -> message.copy(id = "$index") }
 
-    private fun message(author: String, text: String) =
-        MessageModel(authorName = author, authorFlag = "yakutia", text = text)
+    /** [flag] is `yakutia`, which is a drawable, or an emoji. */
+    private fun message(author: String, flag: String, text: String) =
+        MessageModel(authorName = author, authorFlag = flag, text = text)
+
+    private fun announcement(text: String) =
+        MessageModel(type = MessageType.ADMIN_ANNOUNCEMENT.value, text = text)
 }

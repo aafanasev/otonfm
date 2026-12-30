@@ -14,21 +14,20 @@ internal class DemoTrack(
 )
 
 /**
- * The values the store screenshots are drawn from, the same in every locale. The text comes from the
- * phone screenshots that were on Google Play in December 2026 (`media/screenshots-v2`).
+ * The values the store screenshots are drawn from, the same in every locale. The text and the
+ * artworks come from the phone screenshots that were on Google Play in December 2026
+ * (`media/screenshots-v2`).
  */
 internal object StoreScreenshotData {
 
-    // TODO(store-screenshots): a light artwork.
     val sakhaTrack = DemoTrack(
-        artwork = "artwork-light.png",
+        artwork = "artwork-sakha.jpg",
         title = TrackTitle.parse("Айса - Ханна баарый"),
         nextTrackTitle = "OTON FM - Ырыа-тойук",
     )
 
-    // TODO(store-screenshots): a dark artwork.
     val englishTrack = DemoTrack(
-        artwork = "artwork-dark.png",
+        artwork = "artwork-english.jpg",
         title = TrackTitle.parse("Electric Guest - 24-7"),
         nextTrackTitle = "Tinashe - Nasty",
     )

@@ -3,7 +3,6 @@ package net.afanasev.otonfm.common.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
@@ -22,14 +21,16 @@ import androidx.compose.ui.unit.dp
 /**
  * A translucent, clickable capsule for short labels over the player, such as the admin status and
  * the chat button. Text and icons inside take [contentColor] and the label text style.
+ *
+ * The default fill is lighter than the dark covers behind it, so the pill stands out on them. The
+ * padding makes a one-line pill 48dp tall, the smallest comfortable touch target.
  */
 @Composable
 fun Pill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+    containerColor: Color = MaterialTheme.colorScheme.surfaceBright.copy(alpha = 0.85f),
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
     CompositionLocalProvider(
@@ -41,7 +42,7 @@ fun Pill(
                 .clip(CircleShape)
                 .background(containerColor)
                 .clickable(onClick = onClick)
-                .padding(contentPadding),
+                .padding(horizontal = 24.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
             content = content,

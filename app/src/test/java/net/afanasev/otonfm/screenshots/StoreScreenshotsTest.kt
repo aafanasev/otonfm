@@ -117,11 +117,13 @@ internal class StoreScreenshotsTest(private val device: StoreDevice, private val
                 ChatScreen(
                     messages = StoreScreenshotData.chatMessages,
                     pinnedMessage = null,
+                    audioSubmission = null,
                     inputText = "",
                     canSend = true,
                     containsProfanity = false,
                     onTextChange = {},
                     onSend = {},
+                    onAudioSubmissionClick = {},
                 )
             }
         }

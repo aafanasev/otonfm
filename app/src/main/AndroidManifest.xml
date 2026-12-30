@@ -15,6 +15,13 @@
                 android:host="*"
                 android:scheme="mailto" />
         </intent>
+        <!-- Telegram apps. The chat offers to send a recording only when one is installed. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data
+                android:host="resolve"
+                android:scheme="tg" />
+        </intent>
     </queries>
 
     <application

@@ -3,6 +3,7 @@ package net.afanasev.otonfm.common.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
@@ -19,8 +20,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /**
- * A translucent, clickable capsule for short labels over the player, such as the admin status.
- * Text and icons inside take [contentColor] and the label text style.
+ * A translucent, clickable capsule for short labels over the player, such as the admin status and
+ * the chat button. Text and icons inside take [contentColor] and the label text style.
  */
 @Composable
 fun Pill(
@@ -28,6 +29,7 @@ fun Pill(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
     CompositionLocalProvider(
@@ -39,7 +41,7 @@ fun Pill(
                 .clip(CircleShape)
                 .background(containerColor)
                 .clickable(onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(contentPadding),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
             content = content,

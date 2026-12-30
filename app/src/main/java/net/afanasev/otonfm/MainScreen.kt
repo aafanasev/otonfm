@@ -17,7 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.afanasev.otonfm.adminstatus.data.AdminStatusModel
 import net.afanasev.otonfm.adminstatus.ui.AdminStatusBar
 import net.afanasev.otonfm.adminstatus.ui.AdminStatusViewModel
-import net.afanasev.otonfm.chat.ui.components.ChatBar
+import net.afanasev.otonfm.chat.ui.components.ChatButton
 import net.afanasev.otonfm.common.log.Logger
 import net.afanasev.otonfm.menu.MenuButton
 import net.afanasev.otonfm.player.ui.PlayerBackground
@@ -62,7 +62,7 @@ fun MainScreen(
 
 /**
  * The home screen drawn from plain values and slots, so it can be shown without ViewModels.
- * [background] is null when the theme doesn't draw one. [player] is given the chat bar to place,
+ * [background] is null when the theme doesn't draw one. [player] is given the chat button to place,
  * because where it fits depends on the player's layout.
  */
 @Composable
@@ -85,10 +85,9 @@ fun MainScreen(
             )
 
             player(Modifier.weight(1f)) {
-                ChatBar(
+                ChatButton(
                     onClick = onChatClick,
-                    modifier = Modifier
-                        .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 12.dp),
+                    modifier = Modifier.padding(top = 12.dp, bottom = 16.dp),
                 )
             }
         }

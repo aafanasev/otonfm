@@ -39,7 +39,7 @@ private const val WINTER_SCENES = true
 private val Gradients: List<Pair<Color, Color>> = BACKGROUND_GRADIENTS.map { it[0] to it[1] }
 
 /**
- * Darkens the lower part of the artwork background, where the title, next track and chat bar
+ * Darkens the lower part of the artwork background, where the title, next track and chat button
  * sit, so white text stays readable over light artwork. The artwork itself is at the top.
  */
 private val ReadabilityScrim = Brush.verticalGradient(

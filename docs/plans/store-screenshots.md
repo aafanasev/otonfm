@@ -20,17 +20,17 @@ app's default (`ThemeMode.DEFAULT`). The admin status is hidden on every screens
 | # | Name | State | Phone | Tablets |
 |---|---|---|---|---|
 | 1 | `01-idle` | Play button, default artwork, header logo hidden, Aurora winter scene behind, empty title and next track | yes | yes |
-| 2 | `02-playing-sakha` | Pause button, Sakha track and next track, light artwork | yes | yes |
-| 3 | `03-playing-english` | Pause button, English track and next track, dark artwork | yes | no |
+| 2 | `02-playing-sakha` | Pause button, Sakha track and next track, dark artwork | yes | yes |
+| 3 | `03-playing-english` | Pause button, English track and next track, light artwork | yes | no |
 | 4 | `04-chat` | The home screen of #2 with the chat sheet open over it, no pinned message | yes | no |
 
 Every screenshot is taken in both locales, with the same tracks and chat messages in each. Only the
 UI strings change between them ("Next", the chat input's hint). There is no `values-ru`, so `ru` resolves to the default `res/values`.
 
-The track titles, the next tracks and the chat messages come from the phone screenshots that were on
-Google Play in December 2026 (`media/screenshots-v2`). The two artworks are supplied later. Until
-then they are placeholders, each marked `// TODO(store-screenshots): ...`. The artworks are image
-files in the test resources. Chat flags are the `yakutia` drawable or an emoji. Robolectric draws
+The track titles, the next tracks, the two artworks and the chat messages come from the phone
+screenshots that were on Google Play in December 2026 (`media/screenshots-v2`). The artworks were cut
+out of them and straightened, and their rounded corners filled in. They are image files in the test
+resources. Chat flags are the `yakutia` drawable or an emoji. Robolectric draws
 emoji in colour, but the newest ones are missing from its font and draw as an empty box.
 
 ### Behaviour these states rely on
@@ -141,10 +141,10 @@ The screenshot tests compose `OtonFmTheme(isDarkMode = true)`, the stateless hom
 ```
 app/src/test/java/net/afanasev/otonfm/screenshots/
     StoreScreenshotsTest.kt     one test per screenshot, run for each device and locale
-    StoreScreenshotData.kt      the demo values, with TODO(store-screenshots) for the artworks
+    StoreScreenshotData.kt      the demo values
 app/src/test/resources/
     robolectric.properties      sdk=36
-    store-screenshots/artwork-light.png, artwork-dark.png   (placeholders until supplied)
+    store-screenshots/artwork-sakha.jpg, artwork-english.jpg
 
 tools/store-screenshots/public/screenshots/android/{phone,tablet7,tablet10}/{ru,en}/NN-name.png
 ```

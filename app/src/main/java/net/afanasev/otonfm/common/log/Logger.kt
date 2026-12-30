@@ -141,6 +141,11 @@ object Logger {
         analytics.logEvent("chat_sign_in", null)
     }
 
+    /** A tap on the card that opens the Telegram bot for recordings. */
+    fun onAudioSubmissionClick() {
+        analytics.logEvent("audio_submission_click", null)
+    }
+
     /** @param durationMs from tapping send until the server stored the message */
     fun onChatMessageSend(durationMs: Long) {
         analytics.logEvent("chat_message_send", Bundle().apply {
@@ -184,6 +189,14 @@ object Logger {
         analytics.logEvent("remote_config_error", Bundle().apply {
             putString("step", step)
             code?.let { putString("code", it) }
+        })
+    }
+
+    /** @param key the parameter whose value isn't in the expected format */
+    fun logRemoteConfigParseError(key: String, error: Throwable) {
+        Log.e(TAG, "Remote config $key is malformed", error)
+        analytics.logEvent("remote_config_parse_error", Bundle().apply {
+            putString("key", key)
         })
     }
 

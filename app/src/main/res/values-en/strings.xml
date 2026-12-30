@@ -27,6 +27,9 @@
     <string name="chat_sign_in_error">Sign-in failed. Please try again.</string>
     <string name="chat_send_error">Failed to send message</string>
     <string name="chat_profanity_error">Message contains prohibited content</string>
+    <string name="chat_audio_title">Send a message to the live show!</string>
+    <string name="chat_audio_subtitle">Record your voice in Telegram</string>
+    <string name="chat_audio_button">Send an audio</string>
 
     <string name="profile_setup_title">Profile</string>
     <string name="profile_setup_name_hint">Your name</string>

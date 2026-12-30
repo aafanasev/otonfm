@@ -11,6 +11,10 @@ import com.google.firebase.remoteconfig.FirebaseRemoteConfigFetchThrottledExcept
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigServerException
 import com.google.firebase.remoteconfig.remoteConfig
 import com.google.firebase.remoteconfig.remoteConfigSettings
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.SerializationException
 import net.afanasev.otonfm.BuildConfig
 import net.afanasev.otonfm.common.log.Logger
 import java.io.IOException
@@ -22,6 +26,7 @@ private const val FETCH_INTERVAL_SEC = 6 * 60 * 60L
 
 private const val RELAY_BASE_URL = "relay_base_url"
 private const val RELAY_FIRST = "relay_first"
+private const val AUDIO_SUBMISSION = "audio_submission"
 
 /**
  * The app's Firebase Remote Config parameters. This is the only place that fetches and
@@ -49,6 +54,11 @@ object RemoteConfig {
     @Volatile
     var relayFirst: Boolean = false
         private set
+
+    private val _audioSubmission = MutableStateFlow<AudioSubmission?>(null)
+
+    /** The chat's card for sending a recording to the Telegram bot, or null, the default, for none. */
+    val audioSubmission: StateFlow<AudioSubmission?> = _audioSubmission.asStateFlow()
 
     /** `OtonFmApplication` calls it, so it runs once on every process start. */
     fun start() {
@@ -93,6 +103,12 @@ object RemoteConfig {
     private fun publish() {
         relayBaseUrl = remoteConfig.getString(RELAY_BASE_URL)
         relayFirst = remoteConfig.getBoolean(RELAY_FIRST)
+        _audioSubmission.value = try {
+            AudioSubmission.parse(remoteConfig.getString(AUDIO_SUBMISSION))
+        } catch (e: SerializationException) {
+            Logger.logRemoteConfigParseError(AUDIO_SUBMISSION, e)
+            null
+        }
     }
 
     /**

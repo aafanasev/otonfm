@@ -2,13 +2,14 @@ package net.afanasev.otonfm.chat.ui
 
 import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -21,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -107,6 +109,9 @@ fun ChatScreen(
     }
 
     val ime = WindowInsets.ime
+    // The target changes when the keyboard starts to move, so the card folds and unfolds along
+    // with it. isImeVisible may change only once the keyboard has closed.
+    val keyboardOpen = WindowInsets.imeAnimationTarget.getBottom(LocalDensity.current) > 0
     Column(
         modifier = Modifier
             // Reads the keyboard while measuring, so its animation relayouts without recomposing.
@@ -124,11 +129,10 @@ fun ChatScreen(
             .imePadding()
     ) {
         // Hidden while typing, to leave the messages room above the keyboard.
-        if (audioSubmission != null && !WindowInsets.isImeVisible) {
-            AudioSubmissionCard(
-                audioSubmission = audioSubmission,
-                onClick = { onAudioSubmissionClick(audioSubmission) },
-            )
+        AnimatedVisibility(visible = audioSubmission != null && !keyboardOpen) {
+            audioSubmission?.let {
+                AudioSubmissionCard(audioSubmission = it, onClick = { onAudioSubmissionClick(it) })
+            }
         }
         pinnedMessage?.let { PinnedMessageBanner(message = it) }
         LazyColumn(

@@ -48,6 +48,11 @@ object Logger {
 
     }
 
+    /** A tap on the home screen's share button, whether or not the listener then shares. */
+    fun onShareButtonClick() {
+        analytics.logEvent("share_btn_click", null)
+    }
+
     //endregion
 
     //region Exceptions

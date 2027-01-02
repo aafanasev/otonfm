@@ -180,6 +180,7 @@ private fun HomeScreen(
     MainScreen(
         adminStatus = null,
         isDarkMode = true,
+        onShareClick = {},
         onMenuClick = {},
         onChatClick = {},
         background = { modifier ->

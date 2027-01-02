@@ -3,15 +3,14 @@ package net.afanasev.otonfm
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.afanasev.otonfm.adminstatus.data.AdminStatusModel
@@ -23,6 +22,8 @@ import net.afanasev.otonfm.menu.MenuButton
 import net.afanasev.otonfm.player.ui.PlayerBackground
 import net.afanasev.otonfm.player.ui.PlayerContent
 import net.afanasev.otonfm.player.ui.PlayerViewModel
+import net.afanasev.otonfm.player.ui.components.ShareButton
+import net.afanasev.otonfm.player.ui.components.shareTrack
 
 /** The home screen: composes the independent features so they don't need to know each other. */
 @Composable
@@ -35,10 +36,15 @@ fun MainScreen(
     onChatClick: () -> Unit,
 ) {
     val adminStatus by adminStatusViewModel.adminStatus.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
     MainScreen(
         adminStatus = adminStatus,
         isDarkMode = isDarkMode,
+        onShareClick = {
+            Logger.onShareButtonClick()
+            shareTrack(context, playerViewModel.title.value)
+        },
         onMenuClick = onMenuClick,
         onChatClick = {
             Logger.onChatButtonClick()
@@ -69,6 +75,7 @@ fun MainScreen(
 fun MainScreen(
     adminStatus: AdminStatusModel?,
     isDarkMode: Boolean,
+    onShareClick: () -> Unit,
     onMenuClick: () -> Unit,
     onChatClick: () -> Unit,
     background: (@Composable (Modifier) -> Unit)?,
@@ -81,6 +88,7 @@ fun MainScreen(
             TopBar(
                 adminStatus = adminStatus,
                 isDarkMode = isDarkMode,
+                onShareClick = onShareClick,
                 onMenuClick = onMenuClick,
             )
 
@@ -98,6 +106,7 @@ fun MainScreen(
 private fun TopBar(
     adminStatus: AdminStatusModel?,
     isDarkMode: Boolean,
+    onShareClick: () -> Unit,
     onMenuClick: () -> Unit,
 ) {
     Row(
@@ -106,7 +115,7 @@ private fun TopBar(
             .padding(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Spacer(modifier = Modifier.size(48.dp))
+        ShareButton(onClick = onShareClick, isDarkMode = isDarkMode)
 
         // The pill is as wide as its text, centered; a long message fills the space and scrolls.
         Box(

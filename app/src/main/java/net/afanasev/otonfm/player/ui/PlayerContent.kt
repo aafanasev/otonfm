@@ -5,10 +5,12 @@ import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
@@ -45,6 +47,7 @@ fun PlayerContent(
     viewModel: PlayerViewModel,
     isDarkMode: Boolean,
     modifier: Modifier = Modifier,
+    footer: @Composable () -> Unit = {},
 ) {
     val artwork by viewModel.artworkUri.collectAsStateWithLifecycle()
     val title by viewModel.title.collectAsStateWithLifecycle()
@@ -59,10 +62,15 @@ fun PlayerContent(
         onPlayClick = viewModel::playPause,
         isDarkMode = isDarkMode,
         modifier = modifier,
+        footer = footer,
     )
 }
 
-/** The player drawn from plain values, so it can be shown without a [PlayerViewModel]. */
+/**
+ * The player drawn from plain values, so it can be shown without a [PlayerViewModel]. [footer] goes
+ * below the whole player in portrait. In landscape, where height is short, it goes below the
+ * artwork, so it takes no height from the play button.
+ */
 @Composable
 fun PlayerContent(
     artworkUri: String?,
@@ -72,6 +80,7 @@ fun PlayerContent(
     onPlayClick: () -> Unit,
     isDarkMode: Boolean,
     modifier: Modifier = Modifier,
+    footer: @Composable () -> Unit = {},
 ) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val nextTrackPrefix = stringResource(R.string.player_next_track_prefix)
@@ -112,17 +121,23 @@ fun PlayerContent(
             logo = logo,
             nextTrackPrefix = nextTrackPrefix,
             modifier = modifier.fillMaxHeight(),
+            footer = footer,
         )
     } else {
-        PortraitContent(
-            title = title,
-            nextTrackTitle = nextTrackTitle,
-            buttonState = buttonState,
-            artworkUri = artworkUri,
-            onPlayClick = onPlayClick,
-            logo = logo,
-            nextTrackPrefix = nextTrackPrefix,
-            modifier = modifier.fillMaxWidth(),
-        )
+        Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+            PortraitContent(
+                title = title,
+                nextTrackTitle = nextTrackTitle,
+                buttonState = buttonState,
+                artworkUri = artworkUri,
+                onPlayClick = onPlayClick,
+                logo = logo,
+                nextTrackPrefix = nextTrackPrefix,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            )
+            footer()
+        }
     }
 }

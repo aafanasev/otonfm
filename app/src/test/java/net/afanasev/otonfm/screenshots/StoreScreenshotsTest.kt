@@ -191,7 +191,7 @@ private fun HomeScreen(
                 Background(artworkUri = artwork, modifier = modifier)
             }
         },
-        player = { modifier ->
+        player = { modifier, footer ->
             PlayerContent(
                 artworkUri = artwork,
                 title = title,
@@ -200,6 +200,7 @@ private fun HomeScreen(
                 onPlayClick = {},
                 isDarkMode = true,
                 modifier = modifier,
+                footer = footer,
             )
         },
     )

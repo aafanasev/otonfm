@@ -21,12 +21,14 @@ import androidx.compose.ui.unit.dp
 /**
  * A translucent, clickable capsule for short labels over the player, such as the admin status and
  * the chat button. Text and icons inside take [contentColor] and the label text style.
+ *
+ * The default fill is lighter than the dark covers behind it, so the pill stands out on them.
  */
 @Composable
 fun Pill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+    containerColor: Color = MaterialTheme.colorScheme.surfaceBright.copy(alpha = 0.85f),
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -39,7 +41,7 @@ fun Pill(
                 .clip(CircleShape)
                 .background(containerColor)
                 .clickable(onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
             content = content,

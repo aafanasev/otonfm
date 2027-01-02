@@ -25,29 +25,46 @@ fun LandscapeContent(
     modifier: Modifier = Modifier,
     logo: @Composable () -> Unit = {},
     nextTrackPrefix: String = "Next",
+    footer: @Composable () -> Unit = {},
 ) {
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .padding(10.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Artwork(
-                artworkUri = artworkUri,
-                modifier = Modifier.fillMaxHeight(0.8f),
-            )
-        }
         Column(
             modifier = Modifier.weight(1f),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Artwork(
+                    artworkUri = artworkUri,
+                    modifier = Modifier.fillMaxHeight(0.8f),
+                )
+            }
+            footer()
+        }
+        Column(
+            // Keeps the play button off the bottom edge when the column fills the height.
+            modifier = Modifier
+                .weight(1f)
+                .padding(bottom = 12.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            logo()
+            // Measured last, so on a screen too short for everything the logo shrinks, not the play
+            // button.
+            Box(
+                modifier = Modifier.weight(1f, fill = false),
+                contentAlignment = Alignment.Center,
+            ) {
+                logo()
+            }
             Spacer(modifier = Modifier.height(18.dp))
             Title(
                 title = title,

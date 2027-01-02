@@ -55,10 +55,11 @@ fun MainScreen(
         } else {
             null
         },
-        player = { modifier ->
+        player = { modifier, footer ->
             PlayerContent(
                 viewModel = playerViewModel,
                 isDarkMode = isDarkMode,
+                footer = footer,
                 modifier = modifier,
             )
         },
@@ -67,7 +68,8 @@ fun MainScreen(
 
 /**
  * The home screen drawn from plain values and slots, so it can be shown without ViewModels.
- * [background] is null when the theme doesn't draw one.
+ * [background] is null when the theme doesn't draw one. [player] is given the chat button to place,
+ * because where it fits depends on the player's layout.
  */
 @Composable
 fun MainScreen(
@@ -77,7 +79,7 @@ fun MainScreen(
     onMenuClick: () -> Unit,
     onChatClick: () -> Unit,
     background: (@Composable (Modifier) -> Unit)?,
-    player: @Composable (Modifier) -> Unit,
+    player: @Composable (modifier: Modifier, footer: @Composable () -> Unit) -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         background?.invoke(Modifier.fillMaxSize())
@@ -90,14 +92,12 @@ fun MainScreen(
                 onMenuClick = onMenuClick,
             )
 
-            player(Modifier.weight(1f))
-
-            ChatButton(
-                onClick = onChatClick,
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .padding(bottom = 16.dp),
-            )
+            player(Modifier.weight(1f)) {
+                ChatButton(
+                    onClick = onChatClick,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
+                )
+            }
         }
     }
 }

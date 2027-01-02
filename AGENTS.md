@@ -186,13 +186,24 @@ Issues and PRs go through these steps. The instructions for each are in `.claude
 
 ### Unattended runs
 
-When nobody is in the conversation to answer (`weekly-lessons` may change `.claude/`, tests, lint rules and this file without an issue):
+When nobody is in the conversation to answer (`weekly-lessons` may change tests, lint rules and this file without an issue):
 - Don't wait for approval. If something essential is unclear, comment on the issue with the question and stop.
 - Run these before opening a PR: the four Gradle tasks CI runs (see Commands).
 - Never delete or weaken a test to make it pass. If a test is wrong, say why in the PR.
 - Don't change `.github/`, `.claude/`, dependencies, signing, `google-services.json` or the app version unless the issue asks for it.
 - After 3 failed attempts at the same problem, open a draft PR that says what failed, and stop.
 - Never merge a PR or push to `main`.
+
+### Review checklist
+
+The `review-pr` skill checks these, in this order. The list is here rather than in the skill because `weekly-lessons` adds to it, and Claude Code refuses edits under `.claude/` in the workflows.
+
+1. Does it do what the issue or plan asks, and nothing unrelated?
+2. Bugs: wrong results, crashes, races, leaks, broken callers.
+3. Failure cases of code that loads, caches or waits for something: what happens when a response is empty or an error page, when the network is gone or stalls, and when a step never finishes?
+4. Rules in this file that it breaks, and statements here that it makes wrong.
+5. Changed behaviour without a test, where a test is practical.
+6. Tests that were deleted or weakened without a stated reason.
 
 ### Responding to review
 
